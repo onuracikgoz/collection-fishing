@@ -1,5 +1,6 @@
 // Reads a map file (content/maps/*.json, docs/protokol.md "Harita dosyası") into MapData.
 // Pure functions, no Nakama dependency.
+import { areaAt, Door, Interior, OUTDOORS } from './interiors';
 import { MapData, Rect, WaterArea } from './map';
 
 export const MAP_FORMAT = 1;
@@ -40,6 +41,13 @@ export interface MapFile {
   waters?: WaterArea[];
   /** Chairs and benches, optional (docs/protokol.md "Oturma"). */
   seats?: MapSeat[];
+  /**
+   * Indoor venues, optional (docs/protokol.md "Kapılar ve iç mekanlar"): the three
+   * come together or not at all. `outdoor` is the size of the outdoor area from (0, 0).
+   */
+  outdoor?: { w: number; h: number };
+  interiors?: Interior[];
+  doors?: Door[];
 }
 
 export interface LoadedMap {
@@ -47,6 +55,10 @@ export interface LoadedMap {
   data: MapData;
   points: MapPoint[];
   seats: MapSeat[];
+  /** Missing on a map without venues: then all of it is outdoors. */
+  outdoor?: { w: number; h: number };
+  interiors: Interior[];
+  doors: Door[];
 }
 
 const WALK = '.';
@@ -104,6 +116,73 @@ export function checkMapFile(file: MapFile, required: string[] = []): string[] {
   for (const id of required) if (!seen[id]) errors.push(`point ${id} is required`);
   errors.push(...checkWaters(file));
   errors.push(...checkSeats(file, walkable));
+  errors.push(...checkVenues(file, walkable));
+  return errors;
+}
+
+const AREA_ID = /^[a-z0-9_]{1,32}$/;
+
+/** Indoor venues and their doors. The checks that need config are checkAreaRules (rules/interiors.ts). */
+function checkVenues(file: MapFile, walkable: (p: { x: number; y: number }) => boolean): string[] {
+  const given = [file.outdoor, file.interiors, file.doors].filter((v) => v !== undefined).length;
+  if (given === 0) return [];
+  if (given !== 3) return ['outdoor, interiors and doors come together'];
+  const { outdoor, interiors, doors, width, height, rows } = file;
+  if (!Array.isArray(interiors) || !Array.isArray(doors)) return ['interiors and doors must be lists'];
+  const inside = (r: Rect) =>
+    [r.x, r.y, r.w, r.h].every((v) => Number.isInteger(v)) && r.w > 0 && r.h > 0 && r.x >= 0 && r.y >= 0 && r.x + r.w <= width && r.y + r.h <= height;
+  if (!outdoor || !inside({ x: 0, y: 0, w: outdoor.w, h: outdoor.h })) return ['outdoor must be a size inside the map'];
+
+  const errors: string[] = [];
+  const venues: Record<string, true> = {};
+  for (const i of interiors) {
+    const name = i && typeof i.id === 'string' ? i.id : '?';
+    if (!i || typeof i.id !== 'string' || !AREA_ID.test(i.id)) errors.push(`interior ${name}: id must be lowercase letters, digits or _`);
+    else if (venues[i.id]) errors.push(`interior ${i.id}: id repeats`);
+    else venues[i.id] = true;
+    if (!i || !inside(i)) errors.push(`interior ${name}: rect must be whole tiles inside the map`);
+  }
+  if (errors.length) return errors;
+
+  // Everything between the areas is wall, so nobody can walk from one to another.
+  const areas: Rect[] = [{ x: 0, y: 0, w: outdoor.w, h: outdoor.h }, ...interiors];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (rows[y][x] !== BLOCK && !areas.some((a) => x >= a.x && x < a.x + a.w && y >= a.y && y < a.y + a.h)) {
+        return [`tile ${x},${y} is outside every area and must be '#'`];
+      }
+    }
+  }
+
+  const inOutdoor = (p: { x: number; y: number }) => p.x >= 0 && p.y >= 0 && p.x < outdoor.w && p.y < outdoor.h;
+  if (isPos(file.spawn) && !inOutdoor(file.spawn)) errors.push('spawn must be outdoors');
+  for (const p of file.points || []) {
+    if (p && p.kind === 'market' && isPos(p) && !inOutdoor(p)) errors.push(`point ${p.id}: the market must be outdoors`);
+  }
+
+  const seen: Record<string, true> = {};
+  const used: Record<string, true> = {};
+  for (const d of doors) {
+    const name = d && typeof d.id === 'string' ? d.id : '?';
+    if (!d || typeof d.id !== 'string' || !AREA_ID.test(d.id)) errors.push(`door ${name}: id must be lowercase letters, digits or _`);
+    else if (seen[d.id]) errors.push(`door ${d.id}: id repeats`);
+    else seen[d.id] = true;
+    const known = !!d && typeof d.interiorId === 'string' && venues[d.interiorId] === true;
+    if (!known) errors.push(`door ${name}: unknown interiorId`);
+    else used[d.interiorId] = true;
+    for (const side of ['outside', 'inside'] as const) {
+      const s = d ? d[side] : undefined;
+      if (!s || !isPos(s)) {
+        errors.push(`door ${name}: ${side} x / y missing`);
+        continue;
+      }
+      if ((SEAT_DIRS as readonly string[]).indexOf(s.dir) < 0) errors.push(`door ${name}: ${side} dir must be up, down, left or right`);
+      if (!walkable(s)) errors.push(`door ${name}: ${side} is not on a walkable tile`);
+      if (side === 'outside' && !(inOutdoor(s) && areaAt(interiors, s.x, s.y) === OUTDOORS)) errors.push(`door ${name}: outside must be outdoors`);
+      if (side === 'inside' && known && areaAt(interiors, s.x, s.y) !== d.interiorId) errors.push(`door ${name}: inside must be in ${d.interiorId}`);
+    }
+  }
+  for (const id in venues) if (!used[id]) errors.push(`interior ${id}: has no door`);
   return errors;
 }
 
@@ -208,6 +287,14 @@ export function loadMapFile(file: MapFile, required: string[] = []): LoadedMap {
     },
     points: file.points.map((p) => ({ id: p.id, kind: p.kind, x: p.x, y: p.y })),
     seats: (file.seats || []).map((s) => ({ id: s.id, x: s.x, y: s.y, dir: s.dir })),
+    outdoor: file.outdoor ? { w: file.outdoor.w, h: file.outdoor.h } : undefined,
+    interiors: (file.interiors || []).map((i) => ({ id: i.id, x: i.x, y: i.y, w: i.w, h: i.h })),
+    doors: (file.doors || []).map((d) => ({
+      id: d.id,
+      interiorId: d.interiorId,
+      outside: { x: d.outside.x, y: d.outside.y, dir: d.outside.dir },
+      inside: { x: d.inside.x, y: d.inside.y, dir: d.inside.dir },
+    })),
   };
 }
 

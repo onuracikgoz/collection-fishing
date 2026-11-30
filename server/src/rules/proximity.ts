@@ -81,3 +81,19 @@ export function updateVisibility(
   }
   return { visible, entered, left };
 }
+
+/** Indoors there is no radius: `self` sees exactly the others in the same venue. */
+export function updateRoomVisibility(selfId: string, prev: { [id: string]: true }, members: string[]): VisibilityChange {
+  const visible: { [id: string]: true } = {};
+  const entered: string[] = [];
+  const left: string[] = [];
+  for (const id of members) {
+    if (id === selfId) continue;
+    visible[id] = true;
+    if (!prev[id]) entered.push(id);
+  }
+  for (const id in prev) {
+    if (!visible[id]) left.push(id);
+  }
+  return { visible, entered, left };
+}
