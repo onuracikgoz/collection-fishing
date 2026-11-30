@@ -28,3 +28,7 @@ Kurallar:
 - Dokunma: `client/Library`, `client/Builds`, `client/Logs`, `server/build`, `node_modules`, `.env`, `client/Assets` içindeki `.meta` dosyalarını elle düzenleme.
 - Unity (client) işi sadece görev açıkça isterse yapılır. Unity ana projede (`client/`) açık olabilir; ona dokunma. Derleme/ekran görüntüsü gerekiyorsa projeyi kopyala: `cp -cR client "$TMPDIR/client-copy"` ve orada `-batchmode` çalıştır (Unity binary: `/Applications/Unity/Hub/Editor/<client/ProjectSettings/ProjectVersion.txt>/Unity.app/Contents/MacOS/Unity`). Yeni `.meta` dosyalarını geri kopyala.
 - Commit ve PR başlıkları İngilizce, konuşma Türkçe.
+
+## Sorular
+
+- Kullanıcıya doğrudan soru sorma. Belirsizlik varsa planlayıcıya sor (`agent-miner send planner "T# soru: …"`) ve cevabı bekle; kullanıcıya gidecek kararları planlayıcı iletir.

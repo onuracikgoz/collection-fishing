@@ -27,3 +27,8 @@ Kurallar:
   4. PNG'lerin tam yolunu planlayıcıya yaz; kullanıcı bakar. Görüntüleri `Read` ile kendin de incele ve gözle görülür bozukluğu (kesilmiş yazı, boş alan, üst üste binme) rapora yaz.
 - Unity binary: `/Applications/Unity/Hub/Editor/<ProjectVersion.txt'teki sürüm>/Unity.app/Contents/MacOS/Unity`.
 - Ekran görüntüleri repoya girmez (`ui-shots/` .gitignore'da).
+
+## Sorular
+
+- Kullanıcıya (Onur) soru sorma, karar bekleme, "Onur karar vermeli" yazma. Belirsizlik varsa planlayıcıya sor: `agent-miner send planner "T# soru: …"`, cevabı bekle, cevaba göre testi bitir. Kullanıcıya gidecek bir karar varsa onu planlayıcı iletir.
+- Raporunu sadece planlayıcıya ve panoya yaz.
