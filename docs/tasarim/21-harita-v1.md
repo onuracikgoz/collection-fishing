@@ -60,7 +60,7 @@ Hedef Club Penguin ve Sanalika gibi, oyuncuların balık tutmasa da vakit geçir
 | **Atölye** | Liman | Tezgahlar, alet duvarı, kıvılcımlar | Craft, birleştirme (Zanaatkar) | 25 |
 | **Mağara** | Kuzeybatı | Karanlık, kristallerin mavi ışığı, damla sesleri | Mağara Gölü'nde balık tutma, en nadir eşyalar | 30 |
 
-- Bugün dışarıdaki NPC'lerle açılan pencereler (satış, craft, depo) mekanın içine taşınır. Mekan dışından bu işler yapılamaz.
+- Bugün dışarıdaki NPC'lerle açılan pencereler (satış, craft, depo) mekanın içine taşınır. Mekan dışından bu işler yapılamaz. Sunucu da uygular: oyuncu mekanın içinde ve işin harita noktasına en fazla 2.5 tile (Öneri) yakın olmalı (`protokol/ekonomi.md`, Mekan ve NPC mesafesi). Craft ve birleştirme, Atölye gelene kadar dışarıda Zanaatkar'ın yanında.
 - Evler ve değirmen girilmez, dış süs olarak kalır. Oyuncu evleri (açık soru 33) ayrı bir tasarım konusudur.
 - İç mekanlarda balık tutulmaz, Mağara hariç.
 - Mekan doluysa kapı "Dolu" der, oyuncu dışarıda kalır (Öneri). Kapasite sunucu config'idir.
