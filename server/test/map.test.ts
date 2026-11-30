@@ -66,7 +66,7 @@ describe('first map', () => {
   it('spawns on a walkable tile and leaves the pier open', () => {
     const lake = buildCollisionMap(LAKE_MAP);
     expect(isWalkable(lake, LAKE_MAP.spawn.x, LAKE_MAP.spawn.y)).toBe(true);
-    expect(isPathClear(lake, 70, 47.5, 85.5, 47.5)).toBe(true);
-    expect(isWalkable(lake, 90, 40)).toBe(false);
+    expect(isPathClear(lake, 88.5, 56.5, 108.5, 56.5)).toBe(true);
+    expect(isWalkable(lake, 105.5, 50.5)).toBe(false);
   });
 });

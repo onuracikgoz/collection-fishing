@@ -34,8 +34,9 @@ export interface MapFile {
   rows: string[];
   points: MapPoint[];
   /**
-   * Named waters, optional. Water tiles inside a rect belong to that water
-   * (items' `waters` field). When given, every water tile must be in exactly one.
+   * Named waters, optional. A water tile inside a rect belongs to that water
+   * (items' `waters` field); where rects overlap, the first one listed wins.
+   * When given, every water tile must be inside at least one.
    */
   waters?: WaterArea[];
   /** Chairs and benches, optional (docs/protokol.md "Oturma"). */
@@ -126,7 +127,7 @@ function checkSeats(file: MapFile, walkable: (p: { x: number; y: number }) => bo
 
 const WATER_ID = /^[a-z0-9_]{1,32}$/;
 
-/** Named waters: valid ids and rects, and every water tile named exactly once. */
+/** Named waters: valid ids and rects, each owns a water tile, and no water tile is left unnamed. */
 function checkWaters(file: MapFile): string[] {
   if (file.waters === undefined) return [];
   if (!Array.isArray(file.waters)) return ['waters must be a list'];
@@ -134,7 +135,7 @@ function checkWaters(file: MapFile): string[] {
   if (file.waters.length > 255) return ['waters: at most 255'];
   const errors: string[] = [];
   const { width, height, rows } = file;
-  const owner: (string | null)[] = new Array(width * height).fill(null);
+  const named: boolean[] = new Array(width * height).fill(false);
   const seen: Record<string, true> = {};
   for (const a of file.waters) {
     const name = a && typeof a.id === 'string' ? a.id : '?';
@@ -156,18 +157,18 @@ function checkWaters(file: MapFile): string[] {
     for (let y = a.y; y < a.y + a.h; y++) {
       for (let x = a.x; x < a.x + a.w; x++) {
         if (rows[y][x] !== WATER) continue;
-        tiles++;
         const i = y * width + x;
-        if (owner[i] !== null) errors.push(`water ${a.id}: overlaps ${owner[i]} at ${x},${y}`);
-        else owner[i] = a.id;
+        if (named[i]) continue; // an earlier water has it
+        named[i] = true;
+        tiles++;
       }
     }
-    if (tiles === 0) errors.push(`water ${a.id}: no water tile inside`);
+    if (tiles === 0) errors.push(`water ${a.id}: no water tile of its own`);
   }
   if (errors.length) return errors.slice(0, 10);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      if (rows[y][x] === WATER && owner[y * width + x] === null) return [`water tile ${x},${y} has no name`];
+      if (rows[y][x] === WATER && !named[y * width + x]) return [`water tile ${x},${y} has no name`];
     }
   }
   return [];

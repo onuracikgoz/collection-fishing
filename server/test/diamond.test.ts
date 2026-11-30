@@ -61,13 +61,13 @@ function setup(wallet: { [k: string]: number } = {}) {
   const junk = LAKE_POOL.find((d) => d.category === 'junk')!;
   const f: Fisher = {
     presence: { userId: 'u1', sessionId: 's1', username: 'u1', node: 'n' } as any,
-    move: { x: 84.5, y: 47.5 },
+    move: { x: 107.5, y: 56.5 },
     energy: ENERGY.max,
     bag: { items: 0, stacks: {} },
     book: {},
     rod: { level: 1, durability: 100 } as any,
     xp: 0,
-    fish: { phase: 'reeling', x: 88.5, y: 47.5, band: 'mid', hasEnergy: true, biteAt: 0, twitches: [], hookDeadline: 0, roll: { def: junk, tier: null } } as any,
+    fish: { phase: 'reeling', x: 105.5, y: 60.5, band: 'mid', hasEnergy: true, biteAt: 0, twitches: [], hookDeadline: 0, roll: { def: junk, tier: null } } as any,
   };
   return { ctx, f, calls, stored, sent, wallet };
 }

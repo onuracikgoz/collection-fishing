@@ -24,13 +24,13 @@ describe('isNearWater', () => {
 
 describe('first map', () => {
   const lake = buildWaterMap(LAKE_MAP, WATER);
-  it('has fishable water next to the pier and deep water in the middle', () => {
-    expect(isNearWater(lake, 84.5, 47.5, 1.5)).toBe(true);
-    expect(bandAt(lake, 86.5, 47.5)).toBe('shore');
-    expect(bandAt(lake, 95.5, 48)).toBe('deep');
+  it('has fishable water next to the pier and deep water in the big lake', () => {
+    expect(isNearWater(lake, 107.5, 56.5, 1.5)).toBe(true);
+    expect(bandAt(lake, 105.5, 58.5)).toBe('shore');
+    expect(bandAt(lake, 132.5, 50.5)).toBe('deep');
     expect(isNearWater(lake, LAKE_MAP.spawn.x, LAKE_MAP.spawn.y, 1.5)).toBe(false);
   });
   it('does not count the fountain as water', () => {
-    expect(bandAt(lake, 64, 48)).toBeNull();
+    expect(bandAt(lake, 80.5, 58)).toBeNull();
   });
 });

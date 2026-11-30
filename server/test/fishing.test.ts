@@ -8,19 +8,19 @@ import { seededRandom } from '../src/rules/rng';
 import { buildWaterMap } from '../src/rules/water';
 
 const lake = buildWaterMap(LAKE_MAP, WATER);
-const pier = { x: 84.5, y: 47.5 };
+const pier = { x: 107.5, y: 56.5 };
 const empty = { items: 0, stacks: {} };
 
 describe('checkCast', () => {
   it('accepts a cast from the pier into the lake', () => {
-    expect(checkCast(lake, pier, { x: 88.5, y: 47.5 }, false, empty, BAG, FISHING)).toEqual({ ok: true, band: 'mid', water: 'buyuk_gol' });
+    expect(checkCast(lake, pier, { x: 105.5, y: 60.5 }, false, empty, BAG, FISHING)).toEqual({ ok: true, band: 'mid', water: 'iskele' });
   });
   it('explains each refusal', () => {
-    expect(checkCast(lake, pier, { x: 88, y: 47 }, true, empty, BAG, FISHING)).toEqual({ ok: false, reason: 'BUSY' });
-    expect(checkCast(lake, LAKE_MAP.spawn, { x: 88, y: 47 }, false, empty, BAG, FISHING)).toEqual({ ok: false, reason: 'NOT_NEAR_WATER' });
-    expect(checkCast(lake, pier, { x: 80, y: 47.5 }, false, empty, BAG, FISHING)).toEqual({ ok: false, reason: 'NOT_WATER' });
-    expect(checkCast(lake, pier, { x: 100, y: 47.5 }, false, empty, BAG, FISHING)).toEqual({ ok: false, reason: 'TOO_FAR' });
-    expect(checkCast(lake, pier, { x: 88, y: 47 }, false, { items: 40, stacks: {} }, BAG, FISHING)).toEqual({ ok: false, reason: 'BAG_FULL' });
+    expect(checkCast(lake, pier, { x: 105.5, y: 60.5 }, true, empty, BAG, FISHING)).toEqual({ ok: false, reason: 'BUSY' });
+    expect(checkCast(lake, LAKE_MAP.spawn, { x: 105.5, y: 60.5 }, false, empty, BAG, FISHING)).toEqual({ ok: false, reason: 'NOT_NEAR_WATER' });
+    expect(checkCast(lake, pier, { x: 101.5, y: 56.5 }, false, empty, BAG, FISHING)).toEqual({ ok: false, reason: 'NOT_WATER' });
+    expect(checkCast(lake, pier, { x: 120.5, y: 60.5 }, false, empty, BAG, FISHING)).toEqual({ ok: false, reason: 'TOO_FAR' });
+    expect(checkCast(lake, pier, { x: 105.5, y: 60.5 }, false, { items: 40, stacks: {} }, BAG, FISHING)).toEqual({ ok: false, reason: 'BAG_FULL' });
   });
   it('parses only numeric targets', () => {
     expect(parseCast({ x: 1, y: 2 })).toEqual({ x: 1, y: 2 });

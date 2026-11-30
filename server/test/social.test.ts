@@ -26,10 +26,10 @@ describe('spotNear', () => {
 
   it('finds a spot beside a player at the pier end', () => {
     const lake = buildCollisionMap(LAKE_MAP);
-    const s = spotNear(lake, 85.4, 47.5, 4, 1.25)!;
+    const s = spotNear(lake, 107.5, 56.5, 4, 1.25)!;
     expect(isWalkable(lake, s.x, s.y)).toBe(true);
     // Not on top of the friend: at the pier end the nearest tile centre is only 0.9 away.
-    expect(Math.hypot(s.x - 85.4, s.y - 47.5)).toBeGreaterThanOrEqual(1.25);
+    expect(Math.hypot(s.x - 107.5, s.y - 56.5)).toBeGreaterThanOrEqual(1.25);
   });
 });
 
