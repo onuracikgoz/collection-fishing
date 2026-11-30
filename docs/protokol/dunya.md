@@ -59,7 +59,7 @@ Kurallar: `docs/tasarim/10-sosyal.md` (sosyal alanlar), dinlenme bonusu `03-bali
 
 ## Kapılar ve iç mekanlar (28.11.2026)
 
-> Durum: sözleşme yazıldı, sunucu ve client henüz yazılmadı.
+> Durum: sunucu yazıldı (`server/src/rules/interiors.ts`, `server/src/match/world.ts`); client ve harita verisi henüz yok, bugünkü haritada iç mekan yok.
 
 Kurallar: `docs/tasarim/21-harita-v1.md` (Mekanlar, İç mekanlar nasıl çalışır). Her sunucu yine tek match'tir. İç mekanlar aynı harita dosyasında dış alanın uzağında duran dikdörtgenlerdir; kapılar ve dikdörtgenler harita dosyasındadır (`outdoor`, `interiors`, `doors`, bkz. Harita dosyası).
 
@@ -86,10 +86,11 @@ Kurallar: `docs/tasarim/21-harita-v1.md` (Mekanlar, İç mekanlar nasıl çalı�
 | `RATE_LIMITED` | Bekleme dolmadan yeni istek |
 
 - Gövdesi bozuk istek sessizce yok sayılır.
-- **Yakındakilere bildirim:** ayrı bir kapı mesajı yoktur, görünürlük mesajları yeter. Aynı tick'in sonunda eski alandakiler `PLAYER_LEAVE`, yeni alandakiler `PLAYER_ENTER` alır; taşınan oyuncu da eski komşuları için `PLAYER_LEAVE`, yenileri için `PLAYER_ENTER` alır. `DOOR_RESULT` bunlardan önce gelir.
+- **Yakındakilere bildirim:** ayrı bir kapı mesajı yoktur, görünürlük mesajları yeter. Aynı tick'in sonunda eski alandakiler `PLAYER_LEAVE`, yeni alandakiler `PLAYER_ENTER` alır; taşınan oyuncu da eski komşuları için `PLAYER_LEAVE`, yenileri için `PLAYER_ENTER` alır. `DOOR_RESULT` bunlardan önce gelir. Client, bir kapı noktasının yakınında kaybolan (`PLAYER_LEAVE`) ya da beliren (`PLAYER_ENTER`) oyuncu için kapı animasyonunu ve sesini oynatır (karar 30.11.2026).
 - **Görünürlük ve sohbet:** aynı mekandaki herkes mesafeye bakılmadan birbirini görür (`PLAYER_ENTER`, `SNAPSHOT`) ve `BUBBLE` alır. Farklı alandakiler (dışarı ve mekan, ya da iki mekan) birbirini görmez ve duymaz. Dışarıda yarıçaplar eskisi gibidir. Görenlere giden diğer mesajlar (`BOBBER`, `EMOTE_SHOW`, `SEAT_SHOW`, `LOOK_SHOW`) bu görünürlüğü izler. Mesafe şartlı işler (takas, tezgah, koltuk) değişmez: alanlar arasındaki boşluk (bkz. Harita dosyası) onları kendiliğinden ayırır. Sunucu geneli mesajlar (`ANNOUNCE`, `STALL_STATE`, `BOARD_STATE`) mekandakilere de gider.
 - **Işınlanma:** `GOTO_SPAWN` ve `BOARD_GOTO` mekandan da çalışır, oyuncu dışarı çıkmış olur. `GOTO_FRIEND`'in mekan davranışı `sosyal.md`'dedir.
-- **Giriş ve yeniden bağlanma:** aynı hesabın yeniden bağlanmasında oyuncu olduğu yerde kalır. Çıkıp sonradan girişte son konum bir mekandaysa ve bu sunucuda o mekanda yer varsa oyuncu içeride başlar; mekan doluysa o mekanın dosyadaki ilk kapısının `outside` noktasında başlar (Öneri). Kayıtlı konum artık yürünür değilse eskisi gibi `spawn`.
+- **Giriş ve yeniden bağlanma:** aynı hesabın yeniden bağlanmasında oyuncu olduğu yerde kalır. Çıkıp sonradan girişte son konum bir mekandaysa ve bu sunucuda o mekanda yer varsa oyuncu içeride başlar; mekan doluysa o mekanın dosyadaki ilk kapısının `outside` noktasında başlar (karar 30.11.2026). Kayıtlı konum artık yürünür değilse eskisi gibi `spawn`.
+- **Hareketsiz oyuncu** mekandan dışarı alınmaz, kapasiteden sayılmaya devam eder (karar 30.11.2026).
 - **Balık tutma:** ek kural yoktur. Sadece suyu olan mekanda (Mağara) atış yapılabilir.
 
 ## Duyurular (nadir av)

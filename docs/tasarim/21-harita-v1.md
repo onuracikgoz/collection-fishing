@@ -67,9 +67,11 @@ Hedef Club Penguin ve Sanalika gibi, oyuncuların balık tutmasa da vakit geçir
 
 - **Aynı match, ayrı bölge.** Her sunucu yine tek bir match'tir. İç mekanlar aynı harita dosyasında, dış haritanın dışında ayrı alanlar olarak durur (ör. x ≥ 200 şeridi). Böylece çarpışma, hız sınırı ve yakınlık sistemi olduğu gibi çalışır. Mekandakiler dışarıdakileri görmez, çünkü uzaktırlar.
 - **Kapı.** Harita dosyasında her kapının dışarıdaki noktası ve içerideki karşılığı tanımlıdır. Oyuncu kapıya yürüyüp girme niyeti gönderir; sunucu kapıya uzaklığını (≤ 1.5 tile, Öneri) ve kapasiteyi kontrol eder, oyuncuyu içeriye taşır ve yakınındakilere bildirir. Çıkış da aynı şekilde çalışır.
+- **Çıkış ve dönüş (karar 30.11.2026).** Mekanın içinde oyundan çıkan, sonraki girişte yer varsa içeride, doluysa kapının önünde başlar. Dolu mekanda hareketsiz duran dışarı alınmaz.
+- **Kapıdan geçiş (karar 30.11.2026).** Dışarıdakiler için client, kapının yanında kaybolan ya da beliren oyuncuda kapı animasyonu ve sesi oynatır.
 - **Sohbet.** İç mekanda yakınlık yarıçapı mekanın tamamını kaplar (küçük mekanlarda herkes herkesi duyar).
 - **Ortam.** Işık rengi, müzik ve zemin client tarafındadır, mekan kimliğinden seçilir. Sunucu sadece oyuncunun hangi mekanda olduğunu bilir.
-- **Arkadaşın yanına ışınlanma:** Arkadaş bir mekandaysa ışınlanma mekanın kapısının önüne indirir, içeri girmek oyuncunun kararıdır (Öneri). Zaten aynı mekandaysan arkadaşın yanına gidersin (Öneri).
+- **Arkadaşın yanına ışınlanma:** Arkadaş bir mekandaysa ışınlanma mekanın kapısının önüne indirir, içeri girmek oyuncunun kararıdır (Öneri). Zaten aynı mekandaysan arkadaşın yanına gidersin (karar 30.11.2026).
 - Mesajlar ve harita dosyası alanları: `docs/protokol/dunya.md`, "Kapılar ve iç mekanlar" ve "Harita dosyası". Sunucu ve client buna göre yazılır.
 
 ## Sıra
