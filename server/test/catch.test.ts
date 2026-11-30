@@ -43,10 +43,12 @@ describe('rollCatch', () => {
 
   it('never gives an item outside its bands, falling back to junk', () => {
     const random = seededRandom(3);
+    const outside: string[] = [];
     for (let i = 0; i < 20000; i++) {
       const r = rollCatch(LAKE_POOL, CATCH_TABLE, at('shore'), true, random)!;
-      expect(!r.def.bands || r.def.bands.indexOf('shore') >= 0).toBe(true);
+      if (r.def.bands && r.def.bands.indexOf('shore') < 0) outside.push(r.def.id);
     }
+    expect(outside).toEqual([]);
   });
 
   it('sets a tier only for Float items', () => {
