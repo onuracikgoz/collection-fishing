@@ -38,7 +38,7 @@ Kurallar:
 
 - **Boy sınıfına göre grupla.** Bir sheet'te bina ile kova olmasın; Gemini küçük parçayı büyük çizer ve ölçek kayar. Gruplar: yapılar (en çok 2-3), ağaç ve büyük doğa (3-4), orta süs (4-6), küçük süs (8-12).
 - **Sheet başına çok parça isteme.** 12'den fazlasında kenar parçalar bozulur. Parça sayısı `harita_assets.py` tablosundaki ad sayısıyla birebir aynı olmalı, yoksa betik durur.
-- **Zemine yatan nesneler** (havlu, halı, çiçek tarlası) için cümleyi değiştir: "seen from directly above, flat on the ground". Bunları ayrı bir sheet'e koy, ayakta duran nesnelerle karıştırma.
+- **Zemine yatan nesneler** (havlu, halı, çiçek tarlası) için cümleyi değiştir: "seen from directly above, flat on the ground". Bunları ayrı bir sheet'e koy, ayakta duran nesnelerle karıştırma. Boyu olan çiçek ve ot kümeleri ayakta nesne sayılır (`cicek` sheet'i).
 - **Ayakta duran nesne:** tabanı görünür, taban alt kenarda. Kütük, kaya, fıçı gibi şeylerde alt yüz çizilmez.
 - Küçük parçalarda "pixel grid" sayısı verme; betik ızgarayı kendisi ölçer (`grid_measure.py`).
 
@@ -64,11 +64,11 @@ Kurallar:
 | İç mekan zeminleri (ahşap, mermer, dans pisti, mağara tabanı) | Yok |
 | İç mekan arka duvarları (8 mekan) | Yok |
 
-Sheet'lerde kıyı ve derenin sadece üstüne konan süsleri vardır (`kiyi_dere`).
+Sheet'lerde kıyı ve derenin sadece üstüne konan süsleri vardır (`kiyi_dere`, `kiyi_yatik`).
 
 ### Üretim sırası
 
-Tasarımdaki "Sıra" ile aynı: dış harita (`kopru`, `cicek`, `kiyi_dere`, `carsi_tezgah`, `seyir`), ilk mekanlar (`ic_kafe`, `ic_banka`, `ic_balikci`, `ic_kucuk_a`, `ic_kucuk_b`, `ic_yer`), sonra diğer cepheler ve mekanlar. `ic_kucuk_*` ve `ic_yer` ortak sheet'tir; içlerinde sonraki mekanların parçaları da var.
+Tasarımdaki "Sıra" ile aynı: dış harita (`kopru`, `cicek`, `kiyi_dere`, `kiyi_yatik`, `carsi_tezgah`, `seyir`), ilk mekanlar (`ic_kafe`, `ic_banka`, `ic_balikci`, `ic_kucuk_a`, `ic_kucuk_b`, `ic_yer`), sonra diğer cepheler ve mekanlar. `ic_kucuk_*` ve `ic_yer` ortak sheet'tir; içlerinde sonraki mekanların parçaları da var.
 
 Her mekan 6 orta parça + ortak sheet'lerden 2-5 küçük parça ve halı alır (tasarımdaki 6-12 mobilya).
 
@@ -162,15 +162,16 @@ Betik satırı:
 
 | Sheet | İçinde | Boy sınıfı | Parça |
 |---|---|---|---|
-| `kopru` | Dere köprüleri | Ağaç ve büyük doğa (büyük parça) | 3 |
+| `kopru` | Dere köprüleri | Ağaç ve büyük doğa (büyük parça) | 2 |
 | `carsi_tezgah` | Çarşı tenteleri ve tezgah sırası | Orta süs | 6 |
 | `seyir` | Seyir Tepesi | Orta süs | 4 |
 | `cicek` | Çiçek ve ot kümeleri | Küçük süs | 10 |
-| `kiyi_dere` | Göl kıyısı ve dere süsleri | Küçük süs | 8 |
+| `kiyi_dere` | Göl kıyısı ve dere süsleri (ayakta) | Küçük süs | 5 |
+| `kiyi_yatik` | Kıyı ve dere: zemine ve suya yatanlar | Zemine yatan | 3 |
 
 #### `kopru`: Dere köprüleri
 
-Boy sınıfı: Ağaç ve büyük doğa (büyük parça) · 3 parça · Ön korkuluk ayrı parça: karakterin önünde çizilir (`Above`).
+Boy sınıfı: Ağaç ve büyük doğa (büyük parça) · 2 parça · Her köprü güvertesi ve korkuluklarıyla tek parçadır, ayakta nesne gibi çizilir. Ön korkuluk alçak tutulur; köprünün karakterle çizim sırası client işidir.
 
 ```
 STYLE LOCK (follow exactly, do not reinterpret):
@@ -179,19 +180,18 @@ Look: use the colors, chunky shapes, dark purple-brown wood, red roof tiles and 
 TRUE pixel art: every pixel is a hard square of one flat color. No anti-aliasing, no gradients, no blur, no noise, no soft shadows. Limited palette of about 32 colors. 1-pixel dark purple-brown outline around shapes. Light comes from the top-left, shadows fall to the bottom-right inside the sprite only (no cast shadow on the ground).
 Background: pure flat white, no ground tile, no grass patch, no text, no labels.
 
-Draw 3 separate objects in ONE image, arranged in 1 row. Each object is fully surrounded by white space and does not touch or overlap any other object or the image edge. Leave at least 40 pixels of white between objects. Same camera, same scale rule and same style for all of them. In each row the bottom edges of the objects are on the same line.
+Draw 2 separate objects in ONE image, arranged in 1 row. Each object is fully surrounded by white space and does not touch or overlap any other object or the image edge. Leave at least 40 pixels of white between objects. Same camera, same scale rule and same style for all of them. In each row the bottom edges of the objects are on the same line.
 Each object is one single connected shape: no loose bits, sparks, particles or parts floating next to it. No pure white or near-white areas inside any object.
 Order, left to right, top to bottom:
-1. small flat wooden footbridge walked from left to right: plank deck seen from slightly above, a low railing only along the far (back) edge
-2. the same footbridge walked from top to bottom: plank deck with a low post-and-rope railing along the left and right edges
-3. only the near (front) railing of the first bridge, as long as that bridge, drawn alone
-Relative sizes: Both decks are 2 character-widths wide. The vertical bridge is the tallest object; the front railing is as wide as the first bridge and very low.
+1. small flat wooden footbridge walked from left to right, drawn as one single object: plank deck seen from slightly above with its far (back) railing and a very low near (front) railing attached
+2. the same footbridge walked from top to bottom, drawn as one single object: plank deck with a low post-and-rope railing attached along the left and right edges
+Relative sizes: Both decks are 2 character-widths wide. The vertical bridge is the tallest object.
 ```
 
 Betik satırı:
 
 ```python
-    'kopru': ('Water', 128, ['kopru_yatay', 'kopru_dikey', 'kopru_korkuluk']),
+    'kopru': ('Water', 128, ['kopru_yatay', 'kopru_dikey']),
 ```
 
 #### `carsi_tezgah`: Çarşı tenteleri ve tezgah sırası
@@ -284,9 +284,9 @@ Betik satırı:
     'cicek': ('Nature', 40, ['cicek_papatya', 'cicek_gelincik', 'cicek_lavanta', 'cicek_sari', 'cicek_mavi', 'cicek_pembe', 'ot_kisa', 'ot_uzun', 'ot_kuru', 'egrelti']),
 ```
 
-#### `kiyi_dere`: Göl kıyısı ve dere süsleri
+#### `kiyi_dere`: Göl kıyısı ve dere süsleri (ayakta)
 
-Boy sınıfı: Küçük süs · 8 parça · Var olan `saz`, `nilufer`, `kiyi_taslari`, `uzun_cimen`, `kaya_buyuk` parçalarını tamamlar.
+Boy sınıfı: Küçük süs · 5 parça · Var olan `saz`, `nilufer`, `kiyi_taslari`, `uzun_cimen`, `kaya_buyuk` parçalarını tamamlar. Zemine yatanlar `kiyi_yatik` sheet'indedir.
 
 ```
 STYLE LOCK (follow exactly, do not reinterpret):
@@ -295,24 +295,49 @@ Look: use the colors, chunky shapes, dark purple-brown wood, red roof tiles and 
 TRUE pixel art: every pixel is a hard square of one flat color. No anti-aliasing, no gradients, no blur, no noise, no soft shadows. Limited palette of about 32 colors. 1-pixel dark purple-brown outline around shapes. Light comes from the top-left, shadows fall to the bottom-right inside the sprite only (no cast shadow on the ground).
 Background: pure flat white, no ground tile, no grass patch, no text, no labels.
 
-Draw 8 separate objects in ONE image, arranged in 2 rows. Each object is fully surrounded by white space and does not touch or overlap any other object or the image edge. Leave at least 40 pixels of white between objects. Same camera, same scale rule and same style for all of them. In each row the bottom edges of the objects are on the same line.
+Draw 5 separate objects in ONE image, arranged in 2 rows. Each object is fully surrounded by white space and does not touch or overlap any other object or the image edge. Leave at least 40 pixels of white between objects. Same camera, same scale rule and same style for all of them. In each row the bottom edges of the objects are on the same line.
 Each object is one single connected shape: no loose bits, sparks, particles or parts floating next to it. No pure white or near-white areas inside any object.
 Order, left to right, top to bottom:
-1. one flat stepping stone
-2. a rounded wet boulder
-3. a rock covered with green moss
-4. a tight pile of pebbles, all touching
-5. a bleached driftwood branch, one connected piece
-6. a mooring post stump with a coiled rope
-7. a lily pad with a pink flower
-8. a frog sitting on a lily pad
-Relative sizes: The mooring post is the tallest. The stepping stone is the flattest.
+1. a rounded wet boulder
+2. a rock covered with green moss
+3. a tight pile of pebbles, all touching
+4. a bleached driftwood branch, one connected piece
+5. a mooring post stump with a coiled rope
+Relative sizes: The mooring post is the tallest. The pebble pile and the driftwood are the lowest.
 ```
 
 Betik satırı:
 
 ```python
-    'kiyi_dere': ('Water', 40, ['dere_tasi', 'dere_kayasi', 'yosunlu_kaya', 'cakil_obegi', 'yatik_dal', 'kiyi_kutugu', 'nilufer_cicekli', 'kurbaga']),
+    'kiyi_dere': ('Water', 40, ['dere_kayasi', 'yosunlu_kaya', 'cakil_obegi', 'yatik_dal', 'kiyi_kutugu']),
+```
+
+#### `kiyi_yatik`: Kıyı ve dere: zemine ve suya yatanlar
+
+Boy sınıfı: Zemine yatan · 3 parça · `Detail` katmanına konur. Betik her parçaya sağ alt gölge ekler; su üstünde kötü durursa gölge kapatma betiğe ayrı iş olarak eklenir.
+
+```
+STYLE LOCK (follow exactly, do not reinterpret):
+Camera: straight front view of a top-down RPG. The front face of every object faces the camera flat. The top surface (roof, tabletop, treetop) is seen from slightly above, about 20 degrees. NOT isometric, NOT rotated, NOT three-quarter, NO side walls visible, no perspective convergence. Every object in the sheet uses this same camera.
+Look: use the colors, chunky shapes, dark purple-brown wood, red roof tiles and warm mood of the second reference image. The first reference image shows the camera angle and the scale.
+TRUE pixel art: every pixel is a hard square of one flat color. No anti-aliasing, no gradients, no blur, no noise, no soft shadows. Limited palette of about 32 colors. 1-pixel dark purple-brown outline around shapes. Light comes from the top-left, shadows fall to the bottom-right inside the sprite only (no cast shadow on the ground).
+Background: pure flat white, no ground tile, no grass patch, no text, no labels.
+
+Draw 3 separate objects in ONE image, arranged in 1 row. Each object is fully surrounded by white space and does not touch or overlap any other object or the image edge. Leave at least 40 pixels of white between objects. Same camera, same scale rule and same style for all of them. In each row the bottom edges of the objects are on the same line.
+Each object is one single connected shape: no loose bits, sparks, particles or parts floating next to it. No pure white or near-white areas inside any object.
+All objects are seen from directly above, flat on the ground. This replaces the front-view camera rule for this sheet; colors, pixel style and outline stay the same.
+The lily pads float on water, but draw no water around them.
+Order, left to right, top to bottom:
+1. one flat stepping stone
+2. a lily pad with a pink flower
+3. a frog sitting on a lily pad
+Relative sizes: All three are about the same width.
+```
+
+Betik satırı:
+
+```python
+    'kiyi_yatik': ('Water', 28, ['dere_tasi', 'nilufer_cicekli', 'kurbaga']),
 ```
 
 ### İç mekanlar
