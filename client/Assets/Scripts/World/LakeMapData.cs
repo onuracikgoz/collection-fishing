@@ -1,69 +1,276 @@
-// Collision data of the first map. Written by CollectionGame > Map > Export; do not edit by hand.
-// The same export writes server/src/data/lake-map.ts. Until the map prefab exists this holds the
-// starting values (the code-drawn test map); the café and fishing shop rows (16.11.2026) and the Gemini map art
-// rows (21.11.2026) were added by hand to match content/maps/lake.json.
+// Collision of content/maps/lake.json. Written by tools/mapgen/build.py; do not edit by hand.
 using UnityEngine;
 
 namespace CollectionGame.World
 {
     public static partial class LakeMap
     {
-        public const int Width = 128;
-        public const int Height = 96;
-        public static readonly Vector2 Spawn = new Vector2(64.5f, 50.5f);
+        public const int Width = 224;
+        public const int Height = 120;
+        public static readonly Vector2 Spawn = new Vector2(80.5f, 60.5f);
 
         /// <summary>Fishable water; also blocked.</summary>
         public static readonly RectInt[] Water =
         {
-            new RectInt(76, 30, 40, 17),
-            new RectInt(76, 49, 40, 18),
-            new RectInt(86, 47, 30, 2), // water past the pier's end
+            new RectInt(144, 9, 2, 1),
+            new RectInt(61, 10, 7, 1),
+            new RectInt(143, 10, 4, 6),
+            new RectInt(60, 11, 9, 1),
+            new RectInt(58, 12, 13, 3),
+            new RectInt(149, 12, 4, 8),
+            new RectInt(58, 15, 15, 1),
+            new RectInt(58, 16, 16, 2),
+            new RectInt(144, 16, 2, 1),
+            new RectInt(60, 18, 9, 1),
+            new RectInt(72, 18, 2, 1),
+            new RectInt(61, 19, 7, 1),
+            new RectInt(79, 19, 2, 1),
+            new RectInt(79, 20, 4, 1),
+            new RectInt(79, 21, 6, 1),
+            new RectInt(144, 21, 6, 1),
+            new RectInt(81, 22, 6, 1),
+            new RectInt(143, 22, 8, 2),
+            new RectInt(83, 23, 6, 1),
+            new RectInt(85, 24, 4, 1),
+            new RectInt(122, 24, 6, 1),
+            new RectInt(144, 24, 6, 1),
+            new RectInt(86, 25, 3, 1),
+            new RectInt(117, 25, 3, 1),
+            new RectInt(122, 25, 9, 1),
+            new RectInt(88, 26, 1, 1),
+            new RectInt(115, 26, 5, 1),
+            new RectInt(122, 26, 11, 1),
+            new RectInt(114, 27, 6, 1),
+            new RectInt(122, 27, 12, 1),
+            new RectInt(95, 28, 1, 1),
+            new RectInt(113, 28, 7, 1),
+            new RectInt(122, 28, 13, 1),
+            new RectInt(92, 29, 5, 1),
+            new RectInt(112, 29, 8, 2),
+            new RectInt(122, 29, 14, 2),
+            new RectInt(94, 30, 4, 1),
+            new RectInt(95, 31, 5, 1),
+            new RectInt(111, 31, 9, 2),
+            new RectInt(122, 31, 15, 7),
+            new RectInt(96, 32, 5, 1),
+            new RectInt(97, 33, 6, 1),
+            new RectInt(109, 33, 11, 1),
+            new RectInt(99, 34, 6, 1),
+            new RectInt(107, 34, 13, 1),
+            new RectInt(100, 35, 20, 1),
+            new RectInt(102, 36, 18, 1),
+            new RectInt(103, 37, 17, 1),
+            new RectInt(102, 38, 18, 2),
+            new RectInt(122, 38, 16, 2),
+            new RectInt(101, 40, 19, 1),
+            new RectInt(122, 40, 17, 1),
+            new RectInt(100, 41, 20, 1),
+            new RectInt(122, 41, 18, 1),
+            new RectInt(99, 42, 21, 3),
+            new RectInt(122, 42, 19, 3),
+            new RectInt(98, 45, 22, 2),
+            new RectInt(122, 45, 20, 2),
+            new RectInt(98, 47, 20, 1),
+            new RectInt(124, 47, 18, 1),
+            new RectInt(97, 48, 21, 4),
+            new RectInt(124, 48, 19, 4),
+            new RectInt(97, 52, 46, 4),
+            new RectInt(109, 56, 33, 2),
+            new RectInt(98, 58, 44, 1),
+            new RectInt(99, 59, 42, 3),
+            new RectInt(100, 62, 40, 1),
+            new RectInt(101, 63, 38, 1),
+            new RectInt(102, 64, 36, 2),
+            new RectInt(101, 66, 36, 1),
+            new RectInt(100, 67, 36, 1),
+            new RectInt(100, 68, 34, 1),
+            new RectInt(100, 69, 33, 1),
+            new RectInt(100, 70, 31, 1),
+            new RectInt(101, 71, 28, 1),
+            new RectInt(102, 72, 26, 1),
+            new RectInt(103, 73, 24, 1),
+            new RectInt(104, 74, 22, 1),
+            new RectInt(106, 75, 18, 1),
+            new RectInt(110, 76, 10, 1),
+            new RectInt(143, 97, 8, 1),
+            new RectInt(141, 98, 12, 1),
+            new RectInt(140, 99, 14, 1),
+            new RectInt(139, 100, 16, 2),
+            new RectInt(138, 102, 18, 6),
+            new RectInt(139, 108, 16, 2),
+            new RectInt(140, 110, 14, 1),
+            new RectInt(141, 111, 12, 1),
+            new RectInt(143, 112, 8, 1),
         };
 
         /// <summary>Everything nobody can stand on: the water above and the other blocked tiles.</summary>
         public static readonly RectInt[] Blocked =
         {
-            new RectInt(62, 47, 5, 2), // fountain (Gemini)
-            new RectInt(59, 39, 3, 2), // windmill (Gemini)
-            new RectInt(59, 21, 4, 1), // market board
-            new RectInt(55, 47, 1, 1), // signpost
-            new RectInt(56, 42, 1, 1), // street lamp
-            new RectInt(56, 55, 1, 1), // street lamp
-            new RectInt(73, 55, 1, 1), // street lamp
-            new RectInt(75, 46, 1, 1), // pier lantern
-            new RectInt(26, 75, 4, 2), // bank, west of the door
-            new RectInt(31, 75, 4, 2), // bank, east of the door
-            new RectInt(16, 75, 8, 2), // cottage
-            new RectInt(38, 75, 8, 2), // two-storey house
-            new RectInt(24, 82, 3, 1), // well
-            new RectInt(67, 60, 8, 2), // workshop
-            new RectInt(100, 71, 6, 2), // lake cottage
-            new RectInt(10, 11, 6, 3), // cave
-            new RectInt(39, 23, 2, 1), // campfire
-            new RectInt(49, 9, 1, 1), // tree trunk
-            new RectInt(57, 5, 1, 1), // tree trunk
-            new RectInt(71, 11, 1, 1), // tree trunk
-            new RectInt(43, 19, 1, 1), // tree trunk
-            new RectInt(53, 15, 1, 1), // tree trunk
-            new RectInt(69, 5, 1, 1), // tree trunk
-            new RectInt(47, 3, 1, 1), // tree trunk
-            new RectInt(75, 19, 1, 1), // tree trunk
-            new RectInt(39, 9, 1, 1), // tree trunk
-            new RectInt(5, 21, 1, 1), // tree trunk
-            new RectInt(19, 7, 1, 1), // tree trunk
-            new RectInt(59, 13, 1, 1), // tree trunk
-            new RectInt(12, 85, 1, 1), // tree trunk
-            new RectInt(46, 85, 1, 1), // tree trunk
-            new RectInt(50, 61, 6, 2), // café, west of the door
-            new RectInt(58, 61, 1, 2), // café, east of the door
-            new RectInt(66, 40, 3, 2), // fishing shop, west of the door
-            new RectInt(71, 40, 3, 2), // fishing shop, east of the door
-            new RectInt(76, 30, 40, 17),
-            new RectInt(76, 49, 40, 18),
-            new RectInt(86, 47, 30, 2),
+            new RectInt(160, 0, 64, 3),
+            new RectInt(160, 3, 41, 12),
+            new RectInt(221, 3, 3, 12),
+            new RectInt(67, 4, 1, 1),
+            new RectInt(203, 4, 7, 1),
+            new RectInt(47, 5, 1, 1),
+            new RectInt(93, 5, 1, 1),
+            new RectInt(56, 6, 1, 1),
+            new RectInt(24, 7, 1, 1),
+            new RectInt(39, 7, 1, 1),
+            new RectInt(119, 7, 1, 1),
+            new RectInt(85, 8, 1, 1),
+            new RectInt(103, 8, 1, 1),
+            new RectInt(49, 9, 1, 1),
+            new RectInt(144, 9, 2, 1),
+            new RectInt(61, 10, 7, 1),
+            new RectInt(143, 10, 4, 6),
+            new RectInt(33, 11, 1, 1),
+            new RectInt(60, 11, 9, 1),
+            new RectInt(58, 12, 13, 3),
+            new RectInt(149, 12, 4, 8),
+            new RectInt(87, 13, 1, 1),
+            new RectInt(43, 14, 1, 1),
+            new RectInt(13, 15, 6, 3),
+            new RectInt(58, 15, 15, 1),
+            new RectInt(160, 15, 50, 1),
+            new RectInt(212, 15, 12, 1),
+            new RectInt(58, 16, 16, 2),
+            new RectInt(144, 16, 2, 1),
+            new RectInt(160, 16, 64, 27),
+            new RectInt(89, 17, 1, 1),
+            new RectInt(60, 18, 9, 1),
+            new RectInt(72, 18, 2, 1),
+            new RectInt(61, 19, 7, 1),
+            new RectInt(79, 19, 2, 1),
+            new RectInt(79, 20, 4, 1),
+            new RectInt(79, 21, 6, 1),
+            new RectInt(144, 21, 6, 1),
+            new RectInt(81, 22, 6, 1),
+            new RectInt(143, 22, 8, 2),
+            new RectInt(83, 23, 6, 1),
+            new RectInt(85, 24, 4, 1),
+            new RectInt(122, 24, 6, 1),
+            new RectInt(144, 24, 6, 1),
+            new RectInt(5, 25, 1, 1),
+            new RectInt(86, 25, 3, 1),
+            new RectInt(117, 25, 3, 1),
+            new RectInt(122, 25, 9, 1),
+            new RectInt(39, 26, 2, 1),
+            new RectInt(88, 26, 1, 1),
+            new RectInt(115, 26, 5, 1),
+            new RectInt(122, 26, 11, 1),
+            new RectInt(114, 27, 6, 1),
+            new RectInt(122, 27, 12, 1),
+            new RectInt(53, 28, 1, 1),
+            new RectInt(59, 28, 1, 1),
+            new RectInt(65, 28, 1, 1),
+            new RectInt(95, 28, 1, 1),
+            new RectInt(113, 28, 7, 1),
+            new RectInt(122, 28, 13, 1),
+            new RectInt(29, 29, 1, 1),
+            new RectInt(45, 29, 1, 1),
+            new RectInt(92, 29, 5, 1),
+            new RectInt(112, 29, 8, 2),
+            new RectInt(122, 29, 14, 2),
+            new RectInt(94, 30, 4, 1),
+            new RectInt(95, 31, 5, 1),
+            new RectInt(111, 31, 9, 2),
+            new RectInt(122, 31, 15, 7),
+            new RectInt(96, 32, 5, 1),
+            new RectInt(97, 33, 6, 1),
+            new RectInt(109, 33, 11, 1),
+            new RectInt(99, 34, 6, 1),
+            new RectInt(107, 34, 13, 1),
+            new RectInt(7, 35, 1, 1),
+            new RectInt(23, 35, 1, 1),
+            new RectInt(100, 35, 20, 1),
+            new RectInt(102, 36, 18, 1),
+            new RectInt(83, 37, 4, 1),
+            new RectInt(103, 37, 17, 1),
+            new RectInt(102, 38, 18, 2),
+            new RectInt(122, 38, 16, 2),
+            new RectInt(101, 40, 19, 1),
+            new RectInt(122, 40, 17, 1),
+            new RectInt(100, 41, 20, 1),
+            new RectInt(122, 41, 18, 1),
+            new RectInt(20, 42, 1, 1),
+            new RectInt(99, 42, 21, 3),
+            new RectInt(122, 42, 19, 3),
+            new RectInt(13, 43, 1, 1),
+            new RectInt(160, 43, 41, 3),
+            new RectInt(219, 43, 5, 3),
+            new RectInt(65, 44, 3, 2),
+            new RectInt(98, 45, 22, 2),
+            new RectInt(122, 45, 20, 2),
+            new RectInt(160, 46, 64, 1),
+            new RectInt(98, 47, 20, 1),
+            new RectInt(124, 47, 18, 1),
+            new RectInt(160, 47, 41, 6),
+            new RectInt(219, 47, 5, 6),
+            new RectInt(97, 48, 21, 4),
+            new RectInt(124, 48, 19, 4),
+            new RectInt(9, 49, 1, 1),
+            new RectInt(88, 50, 3, 2),
+            new RectInt(93, 50, 3, 2),
+            new RectInt(72, 52, 1, 1),
+            new RectInt(97, 52, 46, 4),
+            new RectInt(160, 53, 49, 1),
+            new RectInt(211, 53, 13, 1),
+            new RectInt(17, 54, 1, 1),
+            new RectInt(160, 54, 64, 27),
+            new RectInt(95, 55, 1, 1),
+            new RectInt(5, 56, 1, 1),
+            new RectInt(109, 56, 33, 2),
+            new RectInt(71, 57, 1, 1),
+            new RectInt(78, 57, 5, 2),
+            new RectInt(98, 58, 44, 1),
+            new RectInt(99, 59, 42, 3),
+            new RectInt(100, 62, 40, 1),
+            new RectInt(101, 63, 38, 1),
+            new RectInt(89, 64, 8, 2),
+            new RectInt(102, 64, 36, 2),
+            new RectInt(72, 65, 1, 1),
+            new RectInt(87, 65, 1, 1),
+            new RectInt(101, 66, 36, 1),
+            new RectInt(100, 67, 36, 1),
+            new RectInt(100, 68, 34, 1),
+            new RectInt(100, 69, 33, 1),
+            new RectInt(100, 70, 31, 1),
+            new RectInt(69, 71, 6, 2),
+            new RectInt(77, 71, 1, 2),
+            new RectInt(101, 71, 28, 1),
+            new RectInt(102, 72, 26, 1),
+            new RectInt(103, 73, 24, 1),
+            new RectInt(104, 74, 22, 1),
+            new RectInt(106, 75, 18, 1),
+            new RectInt(110, 76, 10, 1),
+            new RectInt(135, 79, 6, 2),
+            new RectInt(160, 81, 41, 2),
+            new RectInt(215, 81, 9, 2),
+            new RectInt(160, 83, 64, 1),
+            new RectInt(160, 84, 41, 5),
+            new RectInt(215, 84, 9, 5),
+            new RectInt(29, 87, 8, 2),
+            new RectInt(39, 87, 4, 2),
+            new RectInt(44, 87, 4, 2),
+            new RectInt(51, 87, 8, 2),
+            new RectInt(160, 89, 47, 1),
+            new RectInt(209, 89, 15, 1),
+            new RectInt(160, 90, 64, 30),
+            new RectInt(37, 95, 3, 1),
+            new RectInt(143, 97, 8, 1),
+            new RectInt(141, 98, 12, 1),
+            new RectInt(25, 99, 1, 1),
+            new RectInt(61, 99, 1, 1),
+            new RectInt(140, 99, 14, 1),
+            new RectInt(139, 100, 16, 2),
+            new RectInt(138, 102, 18, 6),
+            new RectInt(139, 108, 16, 2),
+            new RectInt(140, 110, 14, 1),
+            new RectInt(141, 111, 12, 1),
+            new RectInt(143, 112, 8, 1),
         };
 
-        /// <summary>Fingerprint of the map prefab's water / blocked / spawn markers at export time; 0 = never exported.</summary>
+        /// <summary>Fingerprint of the map prefab's markers at export time; 0 = not from a prefab.</summary>
         public const int MarkerHash = 0;
     }
 }

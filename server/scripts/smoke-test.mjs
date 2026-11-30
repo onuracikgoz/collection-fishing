@@ -7,6 +7,7 @@ const OP = {
   CAST: 9, BOBBER: 10, HOOK: 11, REEL_START: 12, REEL_DONE: 13, FISH_END: 14, CANCEL: 15, BOOK_PLACE: 16, BOOK_RESULT: 17,
   GOTO_FRIEND: 18, TELEPORT: 19, EMOTE: 20, EMOTE_SHOW: 21, SELL: 22, SALVAGE: 23, ECONOMY_RESULT: 24, MERGE: 25, CRAFT: 26, CRAFT_RESULT: 27,
   REPAIR_ROD: 28, BUY_BAIT: 29, SHOP_RESULT: 30, STASH_OPEN: 31, STASH_PUT: 32, STASH_TAKE: 33, STASH_EXPAND: 34, STASH_RESULT: 35,
+  ENTER_DOOR: 71, EXIT_DOOR: 72, DOOR_RESULT: 73,
   EMOTE_STATUS: 36, EMOTE_STATUS_SHOW: 37,
   TRADE_OFFER: 39, TRADE_REPLY: 40, TRADE_SET: 41, TRADE_LOCK: 42, TRADE_CONFIRM: 43, TRADE_CANCEL: 44, TRADE_INVITE: 45, TRADE_STATE: 46, TRADE_END: 47,
   ITEM_LOCK: 48, ITEM_LOCK_RESULT: 49,
@@ -111,7 +112,7 @@ await sleep(300);
 const fix = a.take(OP.CORRECTION)[0];
 check(!!fix && Math.abs(fix.x - x) < 1e-6, 'teleport gets CORRECTION to last good spot');
 
-// Walking into the lake (east of the pier row)
+// Far jump into the north of the map
 a.send(OP.MOVE, { seq: ++a.seq, x: 100, y: 40, dir: 'right', moving: true });
 await sleep(300);
 check(a.take(OP.CORRECTION).length >= 1, 'far jump is corrected');
@@ -170,34 +171,34 @@ const lastEnd = async (p, ms = 400) => {
 };
 
 c.clear();
-c.send(OP.CAST, { x: 88.5, y: 47.5 });
+c.send(OP.CAST, { x: 105.5, y: 60.5 });
 check((await lastEnd(c))?.reason === 'NOT_NEAR_WATER', 'cast far from water is refused (NOT_NEAR_WATER)');
 
-await walkTo(c, { x: 74.5, y: 50.5 });
-await walkTo(c, { x: 74.5, y: 47.5 });
-await walkTo(c, { x: 85.4, y: 47.5 });
+await walkTo(c, { x: 88.5, y: 60.5 });
+await walkTo(c, { x: 88.5, y: 56.5 });
+await walkTo(c, { x: 107.5, y: 56.5 });
 check(c.take(OP.CORRECTION).length === 0, 'walk to the pier end gets no CORRECTION');
 
 c.clear();
-c.send(OP.CAST, { x: 80.5, y: 47.5 });
+c.send(OP.CAST, { x: 101.5, y: 56.5 });
 check((await lastEnd(c))?.reason === 'NOT_WATER', 'cast onto the pier is refused (NOT_WATER)');
-c.send(OP.CAST, { x: 100.5, y: 47.5 });
+c.send(OP.CAST, { x: 120.5, y: 60.5 });
 check((await lastEnd(c))?.reason === 'TOO_FAR', 'cast too far is refused (TOO_FAR)');
 
 // Cast, then step away: fishing is cancelled
 c.clear();
-c.send(OP.CAST, { x: 88.5, y: 47.5 });
+c.send(OP.CAST, { x: 105.5, y: 60.5 });
 await sleep(300);
 const cast = c.take(OP.BOBBER)[0];
 check(!!cast && cast.state === 'cast' && cast.band && cast.energy === wc.energy - 1, 'cast shows a bobber with a water band and new energy');
-await walkTo(c, { x: 85.0, y: 47.5 });
+await walkTo(c, { x: 107.0, y: 56.5 });
 check((await lastEnd(c, 100))?.outcome === 'cancelled', 'moving cancels fishing');
 
 // Cast, wait for the bite, hook and play the reel well. Returns FISH_END or null.
 async function catchOne(p, extra = {}) {
   p.clear();
   p.hooked = false;
-  p.send(OP.CAST, { x: 88.5, y: 47.5, ...extra });
+  p.send(OP.CAST, { x: 105.5, y: 60.5, ...extra });
   let reel;
   for (let t = 0; t < 250 && !reel; t++) {
     await sleep(100);
@@ -404,19 +405,19 @@ const eEnd = async () => {
   const ends = e.take(OP.FISH_END);
   return ends[ends.length - 1];
 };
-for (const to of [{ x: 74.5, y: 50.5 }, { x: 74.5, y: 47.5 }, { x: 85.4, y: 47.5 }]) await walkE(to);
+for (const to of [{ x: 88.5, y: 60.5 }, { x: 88.5, y: 56.5 }, { x: 107.5, y: 56.5 }]) await walkE(to);
 
 const bought = await eOp(OP.BUY_BAIT, { defId: 'bait.shiny', count: 3 }, OP.SHOP_RESULT);
 check(bought?.ok && bought.spent === 15 && bought.coin === 2985 && bought.stack?.count === 3, 'BUY_BAIT puts 3 Parlak yem in the bag for 15 Coin');
 check(cat.baits.find((x) => x.defId === 'bait.shiny')?.price * 3 === bought.spent, 'get_catalog lists the bait price the server charged');
 check((await eOp(OP.BUY_BAIT, { defId: 'bait.gold', count: 1 }, OP.SHOP_RESULT))?.reason === 'BAD_REQUEST', 'unknown bait cannot be bought');
 e.clear();
-e.send(OP.CAST, { x: 88.5, y: 47.5, bait: 'bait.crystal' });
+e.send(OP.CAST, { x: 105.5, y: 60.5, bait: 'bait.crystal' });
 check((await eEnd())?.reason === 'NO_BAIT', 'cast with bait not in the bag is refused (NO_BAIT)');
-e.send(OP.CAST, { x: 88.5, y: 47.5, bait: 'bait.shiny' });
+e.send(OP.CAST, { x: 105.5, y: 60.5, bait: 'bait.shiny' });
 check((await eEnd())?.reason === 'ROD_BROKEN', 'cast with bait and a broken rod is refused (ROD_BROKEN)');
 e.clear();
-e.send(OP.CAST, { x: 88.5, y: 47.5 });
+e.send(OP.CAST, { x: 105.5, y: 60.5 });
 await sleep(300);
 const brokenCast = e.take(OP.BOBBER)[0];
 check(brokenCast?.state === 'cast' && brokenCast.energy === we.energy, 'a broken rod still fishes but spends no energy');
@@ -439,8 +440,18 @@ const baitCraft = await eOp(OP.CRAFT, { recipeId: 'recipe.shiny_bait' }, OP.CRAF
 check(baitCraft?.ok && baitCraft.stack?.defId === 'bait.shiny' && baitCraft.stack.count === 7 && !baitCraft.item && baitCraft.dust === 0, 'CRAFT of the bait recipe makes 5 Parlak yem');
 
 check((await eOp(OP.STASH_OPEN, {}, OP.STASH_RESULT))?.reason === 'NOT_AT_BANK', 'the stash does not open away from the bank');
-for (const to of [{ x: 74.5, y: 47.5 }, { x: 74.5, y: 50.5 }, { x: cat.stash.x, y: cat.stash.y }]) await walkE(to);
-check(e.take(OP.CORRECTION).length === 0, 'walk to the bank gets no CORRECTION');
+// The bank is a venue: walk to its door, go in, then to the counter.
+for (const to of [{ x: 88.5, y: 56.5 }, { x: 88.5, y: 60.5 }, { x: 80.5, y: 60.5 }, { x: 80.5, y: 91.5 }, { x: 43.5, y: 91.5 }, { x: 43.5, y: 89.5 }]) await walkE(to);
+check(e.take(OP.CORRECTION).length === 0, 'walk to the bank door gets no CORRECTION');
+check((await eOp(OP.STASH_OPEN, {}, OP.STASH_RESULT))?.reason === 'NOT_AT_BANK', 'the stash does not open from the street');
+check((await eOp(OP.EXIT_DOOR, { doorId: 'bank_front' }, OP.DOOR_RESULT))?.reason === 'TOO_FAR', 'EXIT_DOOR from the street is refused');
+await sleep(1100);
+const entered = await eOp(OP.ENTER_DOOR, { doorId: 'bank_front' }, OP.DOOR_RESULT);
+check(entered?.ok && entered.interiorId === 'bank', 'ENTER_DOOR takes the player into the bank');
+Object.assign(epos, { x: entered?.x ?? epos.x, y: entered?.y ?? epos.y });
+e.clear();
+await walkE({ x: cat.stash.x, y: cat.stash.y });
+check(e.take(OP.CORRECTION).length === 0, 'walk to the counter gets no CORRECTION');
 const opened = await eOp(OP.STASH_OPEN, {}, OP.STASH_RESULT);
 check(opened?.ok && opened.stash.level === 0 && opened.stash.slotsMax === 100 && opened.stash.slotsUsed === 0, 'STASH_OPEN at the bank shows an empty 100-slot stash');
 const put = await eOp(OP.STASH_PUT, { items: [perch.instanceId], stacks: [{ defId: 'lake.junk.shell', count: 3 }] }, OP.STASH_RESULT);
@@ -606,7 +617,8 @@ async function walkPath(p, from, path) {
 }
 check((await opOf(f, OP.STALL_OPEN, { title: 'Smoke', items: [{ instanceId: fCarp.instanceId, price: 50 }] }, OP.STALL_RESULT))?.reason === 'NOT_IN_MARKET',
   'a stall only opens at the market');
-const toMarket = [{ x: 60.5, y: wf.you.y }, { x: 60.5, y: 24.5 }];
+// West of the fountain, then north to the market.
+const toMarket = [{ x: 76.5, y: wf.you.y }, { x: 76.5, y: 44.5 }, { x: 80.5, y: 44.5 }];
 await Promise.all([walkPath(f, wf.you, toMarket), walkPath(g, wf.you, toMarket)]);
 check(f.take(OP.CORRECTION).length === 0 && g.take(OP.CORRECTION).length === 0, 'the walk to the market gets no CORRECTION');
 g.clear();

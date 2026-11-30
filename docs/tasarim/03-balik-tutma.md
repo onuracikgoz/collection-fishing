@@ -38,7 +38,7 @@ Her eşyanın verisinde neyin, nerede, ne zaman çıktığı yazar. Sunucu drop'
 | `minLevel` | Çıkmaya başladığı oyuncu level'ı. Altındaki oyuncuda bu eşya havuzda yoktur, yerine aynı kategoriden başka eşya gelir | Level 1 |
 
 - Yem yeni eşya eklemez (5.0.0): `baits` sadece havuzdaki bir eşyanın ağırlığını artırır.
-- `waters` id'leri harita dosyasındaki isimli sulardır (`docs/protokol.md`, Harita dosyası, `waters`). Şimdilik haritada sadece `buyuk_gol` var; diğer sular haritaya çizildikçe eklenir.
+- `waters` id'leri harita dosyasındaki isimli sulardır (`docs/protokol.md`, Harita dosyası, `waters`). Haritada (v1, 28.11.2026): `buyuk_gol`, `iskele`, `derin_platform`, `orman_goleti`, `dere`, `sazlik`, `kayalik_koy`. İskelenin ve derin platformun çevresi ayrı sudur: yalnız `buyuk_gol` yazan eşya oralarda çıkmaz. Mağara Gölü iç mekanla birlikte eklenir.
 - `minLevel` oyuncunun XP level'ıyla karşılaştırılır (`04-xp-level.md`); yeni oyuncu level 1'dir.
 - Defter bu alanları **göstermez** ("Mavi kristal nerede çıkıyor?" keşif ve sohbet konusu kalır). Sadece eşya bir kez yakalanınca nerede tutulduğu deftere işlenebilir (sonra konuşulacak).
 

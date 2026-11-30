@@ -5,22 +5,16 @@ namespace CollectionGame.World
     /// <summary>
     /// Client copy of content/maps/lake.json (read by server/src/data/lake-map.ts) and the collision checks in
     /// server/src/rules/map.ts. Both sides must agree or the player gets CORRECTIONs.
-    /// The size, spawn, water and blocked tiles are in LakeMapData.cs, which the
-    /// map editor writes (CollectionGame > Map > Export); see docs/araclar/harita-editoru.md.
+    /// The size, spawn, water and blocked tiles are in LakeMapData.cs and the look in
+    /// LakeMapDrawing.cs, both written by tools/mapgen/build.py; see docs/araclar/harita-editoru.md.
     ///
     /// Coordinates are server tiles: x grows right, y grows DOWN (row 0 is the
     /// north edge). <see cref="Coords"/> converts to Unity world space.
     /// </summary>
     public static partial class LakeMap
     {
-        // Used only by the code-drawn fallback map (MapView, when there is no map prefab).
-        public static readonly RectInt Fountain = new RectInt(62, 47, 5, 2);
-        // Windmill north of the plaza (Gemini art): the tiles its tower stands on, also in Blocked.
-        public static readonly RectInt Windmill = new RectInt(59, 39, 3, 2);
-
-        // Drawing only (not collision): the lake's water and the walkable pier through it.
-        public static readonly RectInt Lake = new RectInt(76, 30, 40, 37);
-        public static readonly RectInt Pier = new RectInt(76, 47, 10, 2);
+        // Where the map editor's "Create Map Prefab" puts its fountain: the fountain's blocked tiles.
+        public static readonly RectInt Fountain = new RectInt(78, 57, 5, 2);
 
         static bool[] cells;
 
@@ -82,7 +76,7 @@ namespace CollectionGame.World
 
     /// <summary>
     /// Server tiles ↔ Unity world. 1 tile = 1 Unity unit (32 px at 32 PPU).
-    /// Unity y = -server y, so the map spans x 0..128, y 0..-96, and server tile
+    /// Unity y = -server y, so the map spans x 0..Width, y 0..-Height, and server tile
     /// (col, row) is tilemap cell (col, -row - 1).
     /// </summary>
     public static class Coords

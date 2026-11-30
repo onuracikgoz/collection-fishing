@@ -6,7 +6,7 @@ import { LAKE_MAP } from '../src/data/lake-map';
 import { Fisher, flushEnergy, handleCast } from '../src/match/fishing';
 import { buildWaterMap } from '../src/rules/water';
 
-const pier = { x: 84.5, y: 47.5 };
+const pier = { x: 107.5, y: 56.5 };
 
 function setup() {
   const writes: any[] = [];
@@ -43,7 +43,7 @@ function setup() {
 describe('energy saving', () => {
   it('a cast spends energy in memory only', () => {
     const w = setup();
-    handleCast(w.ctx, w.f, { x: 88.5, y: 47.5 }, 0);
+    handleCast(w.ctx, w.f, { x: 105.5, y: 60.5 }, 0);
     expect(w.f.fish).toBeDefined();
     expect(w.f.energy).toBe(ENERGY.max - ENERGY.castCost);
     expect(w.f.energyDirty).toBe(true);
@@ -53,7 +53,7 @@ describe('energy saving', () => {
   it('the flush saves only players with unsaved energy, once', () => {
     const w = setup();
     const other = { ...setup().f, presence: { userId: 'u2' } as any };
-    handleCast(w.ctx, w.f, { x: 88.5, y: 47.5 }, 0);
+    handleCast(w.ctx, w.f, { x: 105.5, y: 60.5 }, 0);
     flushEnergy(w.nk, w.logger, [w.f, other]);
     expect(w.writes.map((x) => [x.key, x.userId, x.value.value, x.value.online])).toEqual([['energy', 'u1', ENERGY.max - ENERGY.castCost, true]]);
     expect(w.f.energyDirty).toBe(false);
@@ -63,7 +63,7 @@ describe('energy saving', () => {
 
   it('keeps the flag when the save fails, so the next flush tries again', () => {
     const w = setup();
-    handleCast(w.ctx, w.f, { x: 88.5, y: 47.5 }, 0);
+    handleCast(w.ctx, w.f, { x: 105.5, y: 60.5 }, 0);
     flushEnergy({ storageWrite: () => { throw new Error('db down'); } } as any, w.logger, [w.f]);
     expect(w.f.energyDirty).toBe(true);
   });

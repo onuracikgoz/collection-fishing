@@ -9,6 +9,8 @@ namespace CollectionGame.World
     /// <summary>
     /// Fills the HUD mini map (31.10.2026, Onur): the tiles around the player from LakeMap, NPC icons,
     /// other players as dots. Anything outside the shown area is pinned to the edge with an arrow.
+    /// It shows one area at a time (outdoors or the venue the player is in); from outdoors an NPC
+    /// who works inside a venue is marked at that venue's door.
     /// "Başlangıca dön" sends GOTO_SPAWN; the server picks the tile (docs/protokol.md).
     /// </summary>
     public sealed class MiniMap
@@ -16,6 +18,7 @@ namespace CollectionGame.World
         static readonly Color Grass = new Color32(0x5a, 0x8a, 0x4a, 0xff);
         static readonly Color Water = new Color32(0x4d, 0x9b, 0xe6, 0xff);
         static readonly Color Blocked = new Color32(0x37, 0x4e, 0x4a, 0xff);
+        static readonly Color Outside = new Color32(0x14, 0x10, 0x18, 0xff);
         static readonly Color Player = new Color32(0xf2, 0xe8, 0xd0, 0xff);
         const float EdgeInset = 7f;
 
@@ -31,18 +34,28 @@ namespace CollectionGame.World
             this.net = net;
             if (view == null) return;
             texture = new Texture2D(LakeMap.Width, LakeMap.Height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            Paint(Areas.Outdoors);
+            view.map.texture = texture;
+            view.home.onClick.AddListener(GoHome);
+        }
+
+        string shown;
+
+        /// <summary>The tiles of one area; everything else is dark.</summary>
+        void Paint(string areaId)
+        {
+            shown = areaId;
+            var area = Areas.Rect(areaId);
             var pixels = new Color[LakeMap.Width * LakeMap.Height];
             for (var y = 0; y < LakeMap.Height; y++)
             for (var x = 0; x < LakeMap.Width; x++)
             {
                 var p = new Vector2(x + 0.5f, y + 0.5f);
-                var c = LakeMap.IsWater(p) ? Water : LakeMap.IsBlockedTile(x, y) ? Blocked : Grass;
+                var c = !area.Contains(new Vector2Int(x, y)) ? Outside : LakeMap.IsWater(p) ? Water : LakeMap.IsBlockedTile(x, y) ? Blocked : Grass;
                 pixels[(LakeMap.Height - 1 - y) * LakeMap.Width + x] = c; // texture rows grow up, server y grows down
             }
             texture.SetPixels(pixels);
             texture.Apply();
-            view.map.texture = texture;
-            view.home.onClick.AddListener(GoHome);
         }
 
         public void Destroy()
@@ -72,9 +85,12 @@ namespace CollectionGame.World
             if (view == null) return;
             var size = view.area.rect.size;
             var tiles = size / view.unitsPerTile;
-            // Window of tiles around us, kept inside the map when the map is bigger than the window.
-            var left = Mathf.Clamp(me.x - tiles.x / 2f, 0f, Mathf.Max(0f, LakeMap.Width - tiles.x));
-            var top = Mathf.Clamp(me.y - tiles.y / 2f, 0f, Mathf.Max(0f, LakeMap.Height - tiles.y));
+            // Window of tiles around us, kept inside our area when it is bigger than the window.
+            var areaId = Areas.At(me);
+            if (areaId != shown) Paint(areaId);
+            var area = Areas.Rect(areaId);
+            var left = Areas.ViewStart(me.x, tiles.x, area.x, area.width);
+            var top = Areas.ViewStart(me.y, tiles.y, area.y, area.height);
             left = Mathf.Round(left * view.unitsPerTile) / view.unitsPerTile;
             top = Mathf.Round(top * view.unitsPerTile) / view.unitsPerTile;
             view.map.uvRect = new Rect(left / LakeMap.Width, 1f - (top + tiles.y) / LakeMap.Height, tiles.x / LakeMap.Width, tiles.y / LakeMap.Height);
@@ -83,13 +99,21 @@ namespace CollectionGame.World
             view.me.anchoredPosition = Snap(Local(me));
 
             var used = 0;
-            foreach (var (kind, name, pos) in npcs)
+            foreach (var (kind, name, at) in npcs)
             {
+                var pos = at;
+                var theirs = Areas.At(at);
+                if (theirs != areaId)
+                {
+                    // From the street, point at the door they are behind; from a venue, only its own people show.
+                    if (areaId != Areas.Outdoors || !Areas.MainDoor(theirs, out pos)) continue;
+                }
                 var (colour, letter) = Look(kind, questsReady);
                 Place(Marker(used++), Local(pos), size, colour, letter, 10f);
             }
             foreach (var p in others)
             {
+                if (Areas.At(p) != areaId) continue;
                 var local = Local(p);
                 if (!Inside(local, size)) continue; // players only while in the shown area
                 Place(Marker(used++), local, size, Player, "", 4f);

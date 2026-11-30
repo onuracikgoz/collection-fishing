@@ -118,6 +118,14 @@ namespace CollectionGame.World
             Moving = false;
         }
 
+        /// <summary>Through a door: the server's place and facing.</summary>
+        public void Teleport(Vector2 to, string facing)
+        {
+            Teleport(to);
+            if (!string.IsNullOrEmpty(facing)) Facing = facing;
+            sentFacing = Facing;
+        }
+
         /// <summary>Server rejected a MOVE: jump to where it says we are.</summary>
         public bool ApplyCorrection(CorrectionMsg fix)
         {

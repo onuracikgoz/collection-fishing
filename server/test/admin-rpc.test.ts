@@ -96,7 +96,7 @@ describe('admin RPCs', () => {
     expect(c.stored).toBe(false);
     expect(c.version).toBe('');
     expect(c.errors).toEqual([]);
-    expect(c.waters).toEqual(['buyuk_gol']);
+    expect(c.waters).toEqual(['iskele', 'derin_platform', 'orman_goleti', 'dere', 'sazlik', 'kayalik_koy', 'buyuk_gol']);
   });
 
   it('runs the ZIP flow: image makes a draft, approve puts it in the game and on a new page', () => {

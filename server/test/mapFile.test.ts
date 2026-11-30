@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { STASH, WATER } from '../src/config';
+import { BAG, DOORS, FISHING, INTERIORS, STASH, WATER } from '../src/config';
 import { BANK_POINT, LAKE, LAKE_MAP } from '../src/data/lake-map';
-import { buildCollisionMap, isWalkable } from '../src/rules/map';
+import { checkCast } from '../src/rules/fishing';
+import { areaAt, doorById, doorRefusal, OUTDOORS } from '../src/rules/interiors';
+import { buildCollisionMap, isPathClear, isWalkable } from '../src/rules/map';
 import { checkMapFile, loadMapFile, MapFile, pointById } from '../src/rules/mapFile';
-import { bandAt, buildWaterMap, waterAt } from '../src/rules/water';
+import { BANDS, Band, bandAt, buildWaterMap, waterAt } from '../src/rules/water';
 
 function file(over: Partial<MapFile> = {}): MapFile {
   return {
@@ -55,14 +57,23 @@ describe('named waters', () => {
     expect(checkMapFile(file({ waters: [] }))).toEqual([]);
     expect(checkMapFile(file({ waters: [area('gol', 4, 1, 2, 3)] }))).toEqual([]);
     expect(checkMapFile(file({ waters: [area('gol', 4, 1, 2, 2)] }))).toContain('water tile 4,3 has no name');
-    expect(checkMapFile(file({ waters: [area('a', 4, 1, 2, 3), area('b', 5, 3, 1, 1)] }))).toContain('water b: overlaps a at 5,3');
+  });
+
+  it('may overlap: the first one listed wins, and each needs a tile of its own', () => {
+    const nested = file({ waters: [area('pier', 4, 1, 1, 1), area('gol', 4, 1, 2, 3)] });
+    expect(checkMapFile(nested)).toEqual([]);
+    const w = buildWaterMap(loadMapFile(nested).data, WATER);
+    expect(waterAt(w, 4.5, 1.5)).toBe('pier');
+    expect(waterAt(w, 5.5, 1.5)).toBe('gol');
+    // Listed the other way round, the pier is swallowed whole.
+    expect(checkMapFile(file({ waters: [area('gol', 4, 1, 2, 3), area('pier', 4, 1, 1, 1)] }))).toContain('water pier: no water tile of its own');
   });
 
   it('checks ids and rects', () => {
     expect(checkMapFile(file({ waters: [area('Göl', 4, 1, 2, 3)] }))[0]).toMatch(/water Göl: id/);
     expect(checkMapFile(file({ waters: [area('a', 4, 1, 2, 3), area('a', 4, 1, 1, 1)] }))).toContain('water a: id repeats');
     expect(checkMapFile(file({ waters: [area('a', 4, 1, 3, 3)] }))).toContain('water a: rect must be whole tiles inside the map');
-    expect(checkMapFile(file({ waters: [area('a', 4, 1, 2, 3), area('dry', 0, 0, 2, 2)] }))).toContain('water dry: no water tile inside');
+    expect(checkMapFile(file({ waters: [area('a', 4, 1, 2, 3), area('dry', 0, 0, 2, 2)] }))).toContain('water dry: no water tile of its own');
   });
 
   it('tell which water the bobber is in', () => {
@@ -98,21 +109,90 @@ describe('loadMapFile', () => {
 });
 
 describe('content/maps/lake.json', () => {
-  it('loads and keeps the first map as it was', () => {
+  const c = buildCollisionMap(LAKE_MAP);
+  const w = buildWaterMap(LAKE_MAP, WATER);
+
+  it('is the v1 map built from layout-v1.json', () => {
     expect(LAKE.id).toBe('lake');
-    expect(LAKE_MAP.width).toBe(128);
-    expect(LAKE_MAP.height).toBe(96);
-    const c = buildCollisionMap(LAKE_MAP);
-    expect(isWalkable(c, 64, 48)).toBe(false); // fountain
-    expect(isWalkable(c, 60.5, 40)).toBe(false); // windmill
-    expect(isWalkable(c, 60.5, 41.5)).toBe(true); // in front of the windmill
-    expect(isWalkable(c, 80, 47.5)).toBe(true); // pier
-    expect(isWalkable(c, 90, 47.5)).toBe(false); // water past the pier
-    const w = buildWaterMap(LAKE_MAP, WATER);
-    expect(bandAt(w, 76.5, 35.5)).toBe('shore');
-    expect(bandAt(w, 100.5, 40.5)).toBe('deep');
-    expect(waterAt(w, 100.5, 40.5)).toBe('buyuk_gol');
-    expect(waterAt(w, 64, 48)).toBeNull();
+    expect(LAKE_MAP.width).toBe(224);
+    expect(LAKE.outdoor).toEqual({ w: 160, h: 120 });
+    expect(LAKE_MAP.height).toBe(120);
+    expect(isWalkable(c, 80.5, 58)).toBe(false); // fountain
+    expect(isWalkable(c, 66.5, 45)).toBe(false); // windmill
+    expect(isWalkable(c, 66.5, 46.5)).toBe(true); // in front of the windmill
+    expect(isWalkable(c, 107.5, 56.5)).toBe(true); // busy pier
+    expect(isWalkable(c, 110.5, 56.5)).toBe(false); // water past its end
+    expect(isPathClear(c, 121, 22.5, 121, 49)).toBe(true); // long pier onto the deep water platform
+    expect(waterAt(w, 80.5, 58)).toBeNull();
+  });
+
+  it('has the first three venues, with the bank point inside the bank', () => {
+    expect(LAKE.interiors.map((i) => i.id)).toEqual(['cafe', 'bank', 'tackle_shop']);
+    expect(areaAt(LAKE.interiors, BANK_POINT.x, BANK_POINT.y)).toBe('bank');
+    const shop = pointById(LAKE, 'tackle_shop');
+    expect(areaAt(LAKE.interiors, shop.x, shop.y)).toBe('tackle_shop');
+    expect(areaAt(LAKE.interiors, LAKE_MAP.spawn.x, LAKE_MAP.spawn.y)).toBe(OUTDOORS);
+  });
+
+  it('lets a player in and out of every venue through its door', () => {
+    for (const door of LAKE.doors) {
+      const base = { door, busy: false, lastAt: undefined, now: 0, occupants: 0, capacity: INTERIORS[door.interiorId].capacity };
+      for (const entering of [true, false]) {
+        const from = entering ? door.outside : door.inside;
+        expect(isWalkable(c, from.x, from.y), door.id).toBe(true);
+        expect(doorRefusal({ ...base, entering, x: from.x, y: from.y, area: areaAt(LAKE.interiors, from.x, from.y) }, DOORS), door.id).toBeNull();
+      }
+    }
+  });
+
+  it('is a straight walk from the door to the bank and shop points', () => {
+    const inside = (id: string) => doorById(LAKE.doors, id)!.inside;
+    expect(isPathClear(c, inside('bank_front').x, inside('bank_front').y, BANK_POINT.x, BANK_POINT.y)).toBe(true);
+    const shop = pointById(LAKE, 'tackle_shop');
+    expect(isPathClear(c, inside('tackle_shop_front').x, inside('tackle_shop_front').y, shop.x, shop.y)).toBe(true);
+  });
+
+  it('keeps each venue closed except through its door', () => {
+    // Nothing walkable between the areas, so no walk leaves a venue.
+    for (let y = 0; y < LAKE_MAP.height; y++) {
+      for (let x = 160; x < LAKE_MAP.width; x++) {
+        if (areaAt(LAKE.interiors, x + 0.5, y + 0.5) === OUTDOORS) expect(isWalkable(c, x + 0.5, y + 0.5), `${x},${y}`).toBe(false);
+      }
+    }
+  });
+
+  // docs/tasarim/21-harita-v1.md "Balık noktaları": which depths each water has.
+  it('gives every water the depth bands of the design', () => {
+    const expected: Record<string, Band[]> = {
+      buyuk_gol: ['shore', 'mid', 'deep'],
+      iskele: ['shore', 'mid'],
+      derin_platform: ['shore', 'mid', 'deep'],
+      orman_goleti: ['shore', 'mid'],
+      dere: ['shore'],
+      sazlik: ['shore'],
+      kayalik_koy: ['shore', 'mid', 'deep'],
+    };
+    const found: Record<string, Set<Band>> = {};
+    for (let y = 0; y < LAKE_MAP.height; y++) {
+      for (let x = 0; x < LAKE_MAP.width; x++) {
+        const band = bandAt(w, x + 0.5, y + 0.5);
+        if (!band) continue;
+        const id = waterAt(w, x + 0.5, y + 0.5)!;
+        (found[id] = found[id] || new Set()).add(band);
+      }
+    }
+    expect(Object.keys(found).sort()).toEqual(Object.keys(expected).sort());
+    for (const id in expected) expect(BANDS.filter((b) => found[id].has(b)), id).toEqual(expected[id]);
+  });
+
+  it('lets a player cast into deep water from the platform', () => {
+    const stand = { x: 123.5, y: 50.5 }; // east edge of the platform
+    expect(isWalkable(c, stand.x, stand.y)).toBe(true);
+    expect(checkCast(w, stand, { x: 130.5, y: 50.5 }, false, { items: 0, stacks: {} }, BAG, FISHING)).toEqual({
+      ok: true,
+      band: 'deep',
+      water: 'derin_platform',
+    });
   });
 
   it('puts the bank where the stash checks for it', () => {
