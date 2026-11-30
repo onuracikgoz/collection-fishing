@@ -52,19 +52,9 @@ Kurallar:
 - **Çit ve teras mobilyası:** `Cafe/Teras/` (çit, masa, sandalye, bank, şemsiye, saksı, fener, menü tahtası). Köy çitleri ve meydan bankları da buradan.
 - **Kıyı, plaj ve süs:** `Water/`, `Nature/`, `Props/` (`15-gorsel-stil.md` "Harita seti").
 
-### Gemini ile üretilmeyecekler (kodla çizilir)
+### Zemin, duvar ve kıyı
 
-`15-gorsel-stil.md` kuralı: yapay zeka görseli tile ve zemin geçişlerinde kullanılmaz, kenarları birbirine oturmaz. Tasarımdaki şu kalemler bu yüzden sheet listesinde yok; `tools/pixel-art/ground.py` yoluyla çizilir (ayrı iş, `acik-sorular.md` 37):
-
-| İhtiyaç | `ground.py`'de durum |
-|---|---|
-| Taş döşeme ve taş-çimen geçişi | Var (`tas-cimen`, `tas-kum`) |
-| Toprak yol ve patika | Var (`cimen-toprak`) |
-| Doğal göl kıyısı ve dere | Su ve `kum-su` var; çimen-su geçişi yok |
-| İç mekan zeminleri (ahşap, mermer, dans pisti, mağara tabanı) | Yok |
-| İç mekan arka duvarları (8 mekan) | Yok |
-
-Sheet'lerde kıyı ve derenin sadece üstüne konan süsleri vardır (`kiyi_dere`, `kiyi_yatik`).
+Nesne sheet'lerinde zemin ve duvar çizdirilmez. İç mekan zeminleri, arka duvarlar ve kıyı / dere geçişi Gemini'de ayrıca denenir: aşağıda "Zemin ve duvar (Gemini denemesi)". Sheet'lerde kıyı ve derenin sadece üstüne konan süsleri vardır (`kiyi_dere`, `kiyi_yatik`).
 
 ### Üretim sırası
 
@@ -715,3 +705,210 @@ Betik satırı:
 - Işık hep sol üstten mi?
 
 Geçen sheet'i `tools/pixel-art/ai-src/harita/<ad>.jpg` olarak kaydet, `harita_assets.py` tablosuna satır ekle, `python3 tools/pixel-art/harita_assets.py <ad>` çalıştır.
+
+
+## Zemin ve duvar (Gemini denemesi)
+
+Karar 30.11.2026 (Onur, `acik-sorular.md` 37): iç mekan zeminleri, arka duvarlar ve kıyı / dere geçişi **önce Gemini'de denenir**; tutmazsa `tools/pixel-art/ground.py` gibi kodla çizilir. Promptlar henüz Gemini'de denenmedi.
+
+Bu görseller nesne değildir: **sabit `STYLE LOCK` bloğunu kullanma** (önden kamera, beyaz arka plan ve kontur dokuyu bozar). Her promptta kendi `TEXTURE LOCK` bloğu vardır.
+
+**Yüklenecek referanslar:** 1) `client/Assets/Art/Custom/Ground/zemin-sahne-2x.png` (piksel boyu ve sakin zemin), 2) `client/Assets/Art/Custom/Buildings/balikci_gemini.png` (renkler). Geçiş setinde ayrıca yerleşim şablonu.
+
+### Kontrol: `tools/pixel-art/tile_check.py`
+
+Görseli indir, aşağıdaki komutu çalıştır (`pip3 install pillow numpy`). `--shrink` büyük görseli oyun pikseline indirir (her bloktaki en sık cozy palet rengi; renkler soluk kalırsa `--own-colors`) ve küçülmüş hali `<ad>-<boy>.png` olarak yazar. Sonra:
+
+- **Dikiş:** karşılaşan iki piksel çizgisinin ortalama renk farkı (0-255). Dokunun kendi içindeki komşu çizgilerin sert olanlarından (90. yüzdelik) 6'dan fazla büyükse "too harsh". Zemin ve duvarda hiç sert dikiş olmamalı. Geçiş setinde yan yana gelebilen bütün parça çiftleri ölçülür ve %2'ye kadar pay vardır (bugün haritada kullanılan setlerde de birkaç tane var).
+- **Dizilim (`--wang`):** her parçanın dört köşesi, parça numarasının söylediği malzeme mi.
+- **Önizleme (`<ad>-preview.png`):** zemin 3×3, duvar 3×1 tekrar; geçiş setiyle rastgele lekeli bir harita. **PASS yetmez, önizlemeye bak:** araç dikişi ölçer, güzelliği ve göze batan tekrarı ölçmez. `--shrink` ızgarayı görselin tamamına eşit böler; Gemini'nin ızgarası kaymışsa önizlemede bulanık ya da titrek görünür.
+
+Referans değerler (bugünkü kodla çizilen karolar): `zemin-cesitler.png --variants` ortalama dikiş 4-6, en kötü 19, sert dikiş yok. Haritada kullanılan beş geçiş seti geçer. `kar-cimen` ve `kar-toprak` kalır: üst-alt dikişlerinde kenarın düz kesildiği küçük kusurlar var (haritada kullanılmıyorlar).
+
+Geçen görseli `tools/pixel-art/ai-src/zemin/<ad>.jpg` olarak sakla; küçülmüş PNG'yi oyuna bağlamak ayrı iştir (`MapView` bu karoları henüz okumuyor).
+
+Deneme birkaç kez üst üste "FAIL" verirse ya da önizleme kötüyse o kalem için kodla çizime dönülür; hangisinin tuttuğu 37'ye not edilir.
+
+### İç mekan zeminleri (32×32, her yöne tekrar)
+
+#### `zemin_kafe`: Kafe ahşap zemini
+
+```
+TEXTURE LOCK (follow exactly, do not reinterpret):
+This is a game ground texture, not a picture of a place. The artwork fills the whole image edge to edge: no border, no frame, no white margin, no text, no labels, no objects lying on it.
+TRUE pixel art: every art pixel is a large hard square of one flat color, all the same size, aligned to one grid. No anti-aliasing, no gradients, no blur, no noise, no soft shadows. At most 12 colors, low contrast, so characters and furniture stand out on it.
+Even lighting: no vignette, no brighter or darker side, no light spot, no perspective.
+Use the pixel size and calm look of the first reference image and the warm colors of the second.
+
+Draw ONE square floor texture, seen from directly above, drawn on a grid of exactly 32 x 32 art pixels and enlarged.
+It must be seamless and tileable: when copies are placed side by side and on top of each other, no line, step or color change shows where they meet. A shape cut by the left edge continues at the right edge; one cut by the top continues at the bottom.
+Floor: warm medium-brown wooden planks running left to right, 4 planks high (8 art pixels each), thin dark gaps, a few short plank ends at different places and sparse grain lines.
+```
+
+```bash
+python3 tools/pixel-art/tile_check.py zemin_kafe.jpg --shrink 32x32
+```
+
+#### `zemin_banka`: Banka mermeri
+
+```
+TEXTURE LOCK (follow exactly, do not reinterpret):
+This is a game ground texture, not a picture of a place. The artwork fills the whole image edge to edge: no border, no frame, no white margin, no text, no labels, no objects lying on it.
+TRUE pixel art: every art pixel is a large hard square of one flat color, all the same size, aligned to one grid. No anti-aliasing, no gradients, no blur, no noise, no soft shadows. At most 12 colors, low contrast, so characters and furniture stand out on it.
+Even lighting: no vignette, no brighter or darker side, no light spot, no perspective.
+Use the pixel size and calm look of the first reference image and the warm colors of the second.
+
+Draw ONE square floor texture, seen from directly above, drawn on a grid of exactly 32 x 32 art pixels and enlarged.
+It must be seamless and tileable: when copies are placed side by side and on top of each other, no line, step or color change shows where they meet. A shape cut by the left edge continues at the right edge; one cut by the top continues at the bottom.
+Floor: polished cream and light tan marble in four square slabs (16 x 16 art pixels each) with thin darker joints and a few faint veins. Never pure white.
+```
+
+```bash
+python3 tools/pixel-art/tile_check.py zemin_banka.jpg --shrink 32x32
+```
+
+#### `zemin_disko`: Disko dans pisti
+
+```
+TEXTURE LOCK (follow exactly, do not reinterpret):
+This is a game ground texture, not a picture of a place. The artwork fills the whole image edge to edge: no border, no frame, no white margin, no text, no labels, no objects lying on it.
+TRUE pixel art: every art pixel is a large hard square of one flat color, all the same size, aligned to one grid. No anti-aliasing, no gradients, no blur, no noise, no soft shadows. At most 12 colors, low contrast, so characters and furniture stand out on it.
+Even lighting: no vignette, no brighter or darker side, no light spot, no perspective.
+Use the pixel size and calm look of the first reference image and the warm colors of the second.
+
+Draw ONE square floor texture, seen from directly above, drawn on a grid of exactly 32 x 32 art pixels and enlarged.
+It must be seamless and tileable: when copies are placed side by side and on top of each other, no line, step or color change shows where they meet. A shape cut by the left edge continues at the right edge; one cut by the top continues at the bottom.
+Floor: a dance floor of four square panels (16 x 16 art pixels each) in deep purple, magenta, dark blue and teal, each with a slightly lighter inner square, separated by thin black frames. No glow or light spreading over the frames.
+```
+
+```bash
+python3 tools/pixel-art/tile_check.py zemin_disko.jpg --shrink 32x32
+```
+
+#### `zemin_magara`: Mağara taş tabanı
+
+```
+TEXTURE LOCK (follow exactly, do not reinterpret):
+This is a game ground texture, not a picture of a place. The artwork fills the whole image edge to edge: no border, no frame, no white margin, no text, no labels, no objects lying on it.
+TRUE pixel art: every art pixel is a large hard square of one flat color, all the same size, aligned to one grid. No anti-aliasing, no gradients, no blur, no noise, no soft shadows. At most 12 colors, low contrast, so characters and furniture stand out on it.
+Even lighting: no vignette, no brighter or darker side, no light spot, no perspective.
+Use the pixel size and calm look of the first reference image and the warm colors of the second.
+
+Draw ONE square floor texture, seen from directly above, drawn on a grid of exactly 32 x 32 art pixels and enlarged.
+It must be seamless and tileable: when copies are placed side by side and on top of each other, no line, step or color change shows where they meet. A shape cut by the left edge continues at the right edge; one cut by the top continues at the bottom.
+Floor: dark grey-purple natural rock floor: flat stones of different sizes with narrow darker cracks and a few tiny blue-grey pebbles. No crystals, no puddles.
+```
+
+```bash
+python3 tools/pixel-art/tile_check.py zemin_magara.jpg --shrink 32x32
+```
+
+Diğer mekanlar (Müze, Terzi, Balıkçı Dükkanı, Atölye): aynı promptta yalnız `Floor:` satırı değişir.
+
+### Arka duvar şeritleri (128×96 = 4×3 tile, sağa sola tekrar)
+
+3 tile yükseklik, odaların arka duvarıyla aynıdır (`layout-v1.json` `back_wall`). Kapı, pencere, tablo gibi tekil şeyler duvara çizilmez; nesne sheet'lerinden üstüne konur.
+
+#### `duvar_kafe`: Kafe duvarı
+
+```
+TEXTURE LOCK (follow exactly, do not reinterpret):
+This is a game ground texture, not a picture of a place. The artwork fills the whole image edge to edge: no border, no frame, no white margin, no text, no labels, no objects lying on it.
+TRUE pixel art: every art pixel is a large hard square of one flat color, all the same size, aligned to one grid. No anti-aliasing, no gradients, no blur, no noise, no soft shadows. At most 12 colors, low contrast, so characters and furniture stand out on it.
+Even lighting: no vignette, no brighter or darker side, no light spot, no perspective.
+Use the pixel size and calm look of the first reference image and the warm colors of the second.
+
+Draw ONE strip of an indoor back wall seen straight from the front, drawn on a grid of exactly 128 x 96 art pixels (4 wide : 3 high) and enlarged.
+It repeats from left to right and must be seamless there: the left edge continues the right edge exactly. It does not repeat top to bottom.
+Top: a dark ceiling beam. Bottom: a skirting board that meets the floor in one straight horizontal line. No doors, windows, pictures, lamps or anything that would look wrong when repeated side by side.
+Wall: cream plaster above a dark wood panelling that covers the lower third, thin vertical wood posts every 64 art pixels.
+```
+
+```bash
+python3 tools/pixel-art/tile_check.py duvar_kafe.jpg --shrink 128x96 --tile 128x96 --axis x
+```
+
+#### `duvar_banka`: Banka duvarı
+
+```
+TEXTURE LOCK (follow exactly, do not reinterpret):
+This is a game ground texture, not a picture of a place. The artwork fills the whole image edge to edge: no border, no frame, no white margin, no text, no labels, no objects lying on it.
+TRUE pixel art: every art pixel is a large hard square of one flat color, all the same size, aligned to one grid. No anti-aliasing, no gradients, no blur, no noise, no soft shadows. At most 12 colors, low contrast, so characters and furniture stand out on it.
+Even lighting: no vignette, no brighter or darker side, no light spot, no perspective.
+Use the pixel size and calm look of the first reference image and the warm colors of the second.
+
+Draw ONE strip of an indoor back wall seen straight from the front, drawn on a grid of exactly 128 x 96 art pixels (4 wide : 3 high) and enlarged.
+It repeats from left to right and must be seamless there: the left edge continues the right edge exactly. It does not repeat top to bottom.
+Top: a dark ceiling beam. Bottom: a skirting board that meets the floor in one straight horizontal line. No doors, windows, pictures, lamps or anything that would look wrong when repeated side by side.
+Wall: light tan stone blocks above a dark green panel with a thin brass rail between them.
+```
+
+```bash
+python3 tools/pixel-art/tile_check.py duvar_banka.jpg --shrink 128x96 --tile 128x96 --axis x
+```
+
+#### `duvar_disko`: Disko duvarı
+
+```
+TEXTURE LOCK (follow exactly, do not reinterpret):
+This is a game ground texture, not a picture of a place. The artwork fills the whole image edge to edge: no border, no frame, no white margin, no text, no labels, no objects lying on it.
+TRUE pixel art: every art pixel is a large hard square of one flat color, all the same size, aligned to one grid. No anti-aliasing, no gradients, no blur, no noise, no soft shadows. At most 12 colors, low contrast, so characters and furniture stand out on it.
+Even lighting: no vignette, no brighter or darker side, no light spot, no perspective.
+Use the pixel size and calm look of the first reference image and the warm colors of the second.
+
+Draw ONE strip of an indoor back wall seen straight from the front, drawn on a grid of exactly 128 x 96 art pixels (4 wide : 3 high) and enlarged.
+It repeats from left to right and must be seamless there: the left edge continues the right edge exactly. It does not repeat top to bottom.
+Top: a dark ceiling beam. Bottom: a skirting board that meets the floor in one straight horizontal line. No doors, windows, pictures, lamps or anything that would look wrong when repeated side by side.
+Wall: very dark purple padded panels with thin vertical strips of magenta and cyan light drawn as flat colors.
+```
+
+```bash
+python3 tools/pixel-art/tile_check.py duvar_disko.jpg --shrink 128x96 --tile 128x96 --axis x
+```
+
+#### `duvar_magara`: Mağara duvarı
+
+```
+TEXTURE LOCK (follow exactly, do not reinterpret):
+This is a game ground texture, not a picture of a place. The artwork fills the whole image edge to edge: no border, no frame, no white margin, no text, no labels, no objects lying on it.
+TRUE pixel art: every art pixel is a large hard square of one flat color, all the same size, aligned to one grid. No anti-aliasing, no gradients, no blur, no noise, no soft shadows. At most 12 colors, low contrast, so characters and furniture stand out on it.
+Even lighting: no vignette, no brighter or darker side, no light spot, no perspective.
+Use the pixel size and calm look of the first reference image and the warm colors of the second.
+
+Draw ONE strip of an indoor back wall seen straight from the front, drawn on a grid of exactly 128 x 96 art pixels (4 wide : 3 high) and enlarged.
+It repeats from left to right and must be seamless there: the left edge continues the right edge exactly. It does not repeat top to bottom.
+Top: a dark ceiling beam. Bottom: a skirting board that meets the floor in one straight horizontal line. No doors, windows, pictures, lamps or anything that would look wrong when repeated side by side.
+Wall: rough dark grey-purple rock face with horizontal layers; the top is darker.
+```
+
+```bash
+python3 tools/pixel-art/tile_check.py duvar_magara.jpg --shrink 128x96 --tile 128x96 --axis x
+```
+
+Diğer mekanlar için yalnız `Wall:` satırı değişir.
+
+### Geçiş seti (16 parça, köşe tabanlı)
+
+#### `cimen_su`: Göl kıyısı ve dere geçişi (çimen-su)
+
+Bu sette üçüncü bir görsel daha yüklenir: `docs/gorsel/gemini-ref-gecis-4x4.png`. Bu, bugünkü kum-su setinin 8 kat büyütülmüş halidir ve **parçaların yerini** gösterir. Düzen `ground.py`'ninkidir: 4×4 = 16 parça; parça numarası köşelerden hesaplanır (`kuzeybatı×8 + kuzeydoğu×4 + güneybatı×2 + güneydoğu×1`, o köşe suysa 1), `i` numaralı parça `i % 4` sütununda, `i // 4` satırındadır. Parça 0 (sol üst) bütünüyle çimen, parça 15 (sağ alt) bütünüyle sudur. 47'li veya başka bir otomatik karo düzeni istenmez.
+
+```
+TEXTURE LOCK (follow exactly, do not reinterpret):
+This is a game ground texture, not a picture of a place. The artwork fills the whole image edge to edge: no border, no frame, no white margin, no text, no labels, no objects lying on it.
+TRUE pixel art: every art pixel is a large hard square of one flat color, all the same size, aligned to one grid. No anti-aliasing, no gradients, no blur, no noise, no soft shadows. At most 12 colors, low contrast, so characters and furniture stand out on it.
+Even lighting: no vignette, no brighter or darker side, no light spot, no perspective.
+Use the pixel size and calm look of the first reference image and the warm colors of the second.
+
+The third image is a LAYOUT TEMPLATE: a grid of 4 x 4 square tiles of 32 x 32 art pixels each (128 x 128 art pixels in total) showing a shore between water and sand.
+Repaint it as a shore between water and grass:
+- Keep every tile where it is and keep every water area exactly where it is, pixel for pixel along the edges of each tile.
+- Everything that is sand in the template becomes grass of the first reference image.
+- The water stays the same calm blue. Along the shore draw a thin dark earth bank under the grass edge and a one-pixel lighter water line.
+- The top-left tile stays pure grass and the bottom-right tile stays pure water.
+- Draw no grid lines, gaps or borders between the tiles. Do not add, remove, rotate or reorder tiles.
+```
+
+```bash
+python3 tools/pixel-art/tile_check.py cimen_su.jpg --shrink 128x128 --wang
+```
