@@ -78,9 +78,12 @@ namespace CollectionGame.World
             for (var col = 0; col < LakeMap.Width; col++, i++)
             {
                 positions[i] = Coords.Cell(col, row);
-                tiles[i] = GroundTile(vertices, col, row, Hash(col, row));
+                tiles[i] = col < LakeMap.OutdoorSize.x && row < LakeMap.OutdoorSize.y
+                    ? GroundTile(vertices, col, row, Hash(col, row))
+                    : VoidTile(); // between the venues; their floors and walls are painted below
             }
             ground.SetTiles(positions, tiles);
+            BuildRooms(ground);
 
             foreach (var deck in LakeMap.Planks)
                 for (var row = deck.yMin; row < deck.yMax; row++)
@@ -89,6 +92,128 @@ namespace CollectionGame.World
 
             BuildDecor();
         }
+
+        // ---------- Venues: floor, walls, counters and light, made in code until there is art (Venues) ----------
+        /// <summary>What lies around the venues; the camera clears to it indoors.</summary>
+        public static readonly Color32 VoidColor = new Color32(0x14, 0x10, 0x18, 0xff);
+        enum RoomPart { Floor, Entrance, BackWall, BackWallBase, Beam }
+
+        Tile voidTile;
+        Tile VoidTile() => voidTile != null ? voidTile : voidTile = NewTile(Painted(T, T, (x, y) => VoidColor, Vector2.one * 0.5f));
+
+        /// <summary>
+        /// What each tile of a venue shows follows the collision the server uses: the rows at the top
+        /// that are solid are the back wall, the solid border is the side and front walls, other solid
+        /// tiles are furniture (a counter), the open tiles of the front wall are the entrance.
+        /// </summary>
+        void BuildRooms(Tilemap ground)
+        {
+            foreach (var (id, area) in LakeMap.Interiors)
+            {
+                var look = Venues.Of(id);
+                var parts = new System.Collections.Generic.Dictionary<RoomPart, Tile>();
+                Tile Part(RoomPart part) => parts.TryGetValue(part, out var tile) ? tile : parts[part] = RoomTile(look, part);
+
+                var backRows = 0;
+                while (backRows < area.height && RowSolid(area, area.yMin + backRows)) backRows++;
+                Sprite counter = null;
+                for (var row = area.yMin; row < area.yMax; row++)
+                for (var col = area.xMin; col < area.xMax; col++)
+                {
+                    var solid = LakeMap.IsBlockedTile(col, row);
+                    var border = col == area.xMin || col == area.xMax - 1 || row == area.yMax - 1;
+                    RoomPart part;
+                    if (row < area.yMin + backRows) part = row == area.yMin + backRows - 1 ? RoomPart.BackWallBase : RoomPart.BackWall;
+                    else if (border) part = solid ? RoomPart.Beam : RoomPart.Entrance;
+                    else part = RoomPart.Floor;
+                    ground.SetTile(Coords.Cell(col, row), Part(part));
+                    if (!solid || border || row < area.yMin + backRows) continue;
+                    // Furniture stands on its tile and is taller than it, so it hides the legs of whoever is behind.
+                    counter ??= CounterSprite(look);
+                    PlaceSprite("Counter " + id, counter, new Vector2(col + 0.5f, row + 1f), CharacterView.SortingOrderFor(row + 1f));
+                }
+
+                // The room's light, over everything in it.
+                var light = PlaceSprite("Light " + id, DoorEffect.Pixel, new Vector2(area.xMin, area.yMax), MapLayout.AboveOrder);
+                light.transform.localScale = new Vector3(area.width, area.height, 1f);
+                light.color = look.Tint;
+            }
+        }
+
+        static bool RowSolid(RectInt area, int row)
+        {
+            for (var col = area.xMin; col < area.xMax; col++)
+                if (!LakeMap.IsBlockedTile(col, row)) return false;
+            return true;
+        }
+
+        SpriteRenderer PlaceSprite(string name, Sprite sprite, Vector2 serverPos, int order)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            go.transform.position = Coords.ToUnity(serverPos);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingOrder = order;
+            return sr;
+        }
+
+        /// <summary>A sprite painted pixel by pixel; (0, 0) is its top-left pixel.</summary>
+        static Sprite Painted(int width, int height, System.Func<int, int, Color32> pixel, Vector2 pivot)
+        {
+            var tex = new Texture2D(width, height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[width * height];
+            for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+                pixels[(height - 1 - y) * width + x] = pixel(x, y);
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), pivot, T);
+        }
+
+        static Color32 Shade(Color32 c, float by) => new Color32(
+            (byte)Mathf.Clamp(c.r * by, 0, 255), (byte)Mathf.Clamp(c.g * by, 0, 255), (byte)Mathf.Clamp(c.b * by, 0, 255), 255);
+
+        static Color32 FloorPixel(Venues.Look look, int x, int y)
+        {
+            switch (look.Floor)
+            {
+                case Venues.Floor.Planks: // 4 boards high, their ends staggered
+                {
+                    var board = y / 8;
+                    var end = board % 2 == 0 ? 6 : 22;
+                    return y % 8 == 7 || x == end ? look.FloorLine : Shade(look.FloorColor, board % 2 == 0 ? 1f : 0.94f);
+                }
+                case Venues.Floor.Marble: // four slabs with a faint vein
+                    if (x % 16 == 15 || y % 16 == 15) return look.FloorLine;
+                    return Shade(look.FloorColor, (x + y * 2) % 23 == 0 ? 0.92f : (x / 16 + y / 16) % 2 == 0 ? 1f : 0.96f);
+                default: // wide boards running down
+                    return x % 11 == 10 || (y == 13 && x < 10) ? look.FloorLine : Shade(look.FloorColor, x / 11 % 2 == 0 ? 1f : 0.93f);
+            }
+        }
+
+        static Tile RoomTile(Venues.Look look, RoomPart part)
+        {
+            System.Func<int, int, Color32> paint = part switch
+            {
+                RoomPart.Floor => (x, y) => FloorPixel(look, x, y),
+                // A mat in the open front wall marks the way out.
+                RoomPart.Entrance => (x, y) => y >= 8 && y < 26 && x >= 2 && x < 30
+                    ? (y < 10 || y >= 24 || x < 4 || x >= 28 ? Shade(look.Mat, 0.65f) : Shade(look.Mat, (x + y) % 4 < 2 ? 1.1f : 1f))
+                    : FloorPixel(look, x, y),
+                RoomPart.BackWall => (x, y) => Shade(look.Wall, x % 16 == 0 ? 0.93f : 1f),
+                RoomPart.BackWallBase => (x, y) => y >= 26 ? look.Beam : y >= 14 ? Shade(look.WallTrim, y == 14 || x % 8 == 0 ? 0.8f : 1f) : Shade(look.Wall, x % 16 == 0 ? 0.93f : 1f),
+                _ => (x, y) => Shade(look.Beam, x % 8 == 0 || y % 16 == 0 ? 0.8f : 1f),
+            };
+            return NewTile(Painted(T, T, paint, Vector2.one * 0.5f));
+        }
+
+        static Sprite CounterSprite(Venues.Look look) => Painted(T, 44, (x, y) =>
+        {
+            if (y < 16) return y == 0 ? Shade(look.CounterTop, 1.25f) : look.CounterTop;
+            if (y < 18) return Shade(look.CounterFront, 0.7f);
+            return Shade(look.CounterFront, x % 32 == 0 || y >= 41 ? 0.75f : 1f);
+        }, new Vector2(0.5f, 0f));
 
         // ---------- Ground: our own tiles (tools/pixel-art/ground.py), corner-based transitions ----------
         const string GroundBase = "custom/Ground/zemin-cesitler.png"; // 8 variants per row: grass, dirt, snow, sand, water, pave

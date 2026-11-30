@@ -144,6 +144,18 @@ namespace CollectionGame.Dev
             }
         }
 
+        /// <summary>Walks the points one after another.</summary>
+        IEnumerator Walk(System.Collections.Generic.IEnumerable<Vector2> route)
+        {
+            foreach (var p in route)
+            {
+                world.WalkTo(p);
+                yield return new WaitForSeconds(0.2f);
+                var until = Time.time + 25f;
+                while (world.Walking && Time.time < until) yield return null;
+            }
+        }
+
         /// <summary>-cgBot sit [-cgSeat kafe_N]: walk to the café chair, SIT, report who sits where.</summary>
         IEnumerator SitTour(string seatId)
         {
@@ -425,7 +437,10 @@ namespace CollectionGame.Dev
             eco.Open = false;
 
             var bank = eco.Prices?.Catalog.stash;
-            var target = bank != null && bank.range > 0 ? new Vector2(bank.x, bank.y - 1f) : new Vector2(43.5f, 89.5f);
+            // The bank is a venue: walk to its door, go in, walk to the counter.
+            var target = bank != null && bank.range > 0 ? new Vector2(bank.x, bank.y) : new Vector2(210f, 47.5f);
+            var bankId = Areas.At(target);
+            if (!Areas.MainDoor(bankId, out var door)) door = target;
             // From the pier: back to the plaza, south down the middle road, then west along the village road.
             var route = new System.Collections.Generic.List<Vector2>();
             if (world.MyPosition.x > 88.5f)
@@ -433,13 +448,15 @@ namespace CollectionGame.Dev
                 route.Add(new Vector2(88.5f, world.MyPosition.y));
                 route.Add(new Vector2(88.5f, 60.5f));
             }
-            route.AddRange(new[] { new Vector2(80.5f, 60.5f), new Vector2(80.5f, 91.5f), new Vector2(target.x, 91.5f), target });
-            foreach (var p in route)
+            route.AddRange(new[] { new Vector2(80.5f, 60.5f), new Vector2(80.5f, 91.5f), new Vector2(door.x, 91.5f), door });
+            yield return Walk(route);
+            if (bankId != Areas.Outdoors)
             {
-                world.WalkTo(p);
-                yield return new WaitForSeconds(0.2f);
-                var until = Time.time + 25f;
-                while (world.Walking && Time.time < until) yield return null;
+                Log($"door: {world.UseDoor()}");
+                var wait = Time.time + 5f;
+                while ((world.ThroughDoor || world.MyArea != bankId) && Time.time < wait) yield return null;
+                Log($"inside '{world.MyArea}'");
+                yield return Walk(new[] { target });
             }
             Log($"at bank? {world.MyPosition}, corrections {world.Corrections}");
             eco.Show(EconomyController.Tab.Stash);

@@ -85,6 +85,10 @@ namespace CollectionGame.Net
         public const long SeatShow = 68;
         public const long LookSet = 69;
         public const long LookShow = 70;
+        // Doors and indoor venues (docs/protokol.md "Kapılar ve iç mekanlar")
+        public const long EnterDoor = 71;
+        public const long ExitDoor = 72;
+        public const long DoorResult = 73;
     }
 
     public static class ErrorCode
@@ -568,6 +572,28 @@ namespace CollectionGame.Net
         public float x;
         public float y;
         public string reason;
+        /// <summary>GOTO_FRIEND: the friend is inside a venue, we landed in front of this door.</summary>
+        public string doorId;
+    }
+
+    /// <summary>C → S, op 71 (ENTER_DOOR) and 72 (EXIT_DOOR).</summary>
+    [Serializable]
+    public class DoorMsg
+    {
+        public string doorId;
+    }
+
+    /// <summary>S → C, op 73. interiorId "" = outdoors; when refused, x, y, dir are unchanged.</summary>
+    [Serializable]
+    public class DoorResultMsg
+    {
+        public string doorId;
+        public bool ok;
+        public string reason;
+        public string interiorId;
+        public float x;
+        public float y;
+        public string dir;
     }
 
     /// <summary>C → S, op 67. Empty seatId = stand up.</summary>

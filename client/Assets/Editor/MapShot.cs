@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using CollectionGame.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -12,7 +13,9 @@ namespace CollectionGame.EditorTools
     /// the project; needs graphics, so no -nographics):
     ///   Unity -batchmode -projectPath client -executeMethod CollectionGame.EditorTools.MapShot.Capture -quit
     ///   optional: -mapShotOut &lt;folder&gt; (default ../ui-shots/map)
-    /// Writes the whole map, the same with unwalkable tiles tinted red, and close-ups at game scale.
+    /// Writes the whole map, the same with unwalkable tiles tinted red, and close-ups at game scale;
+    /// for every venue a close-up with its NPCs, and one with the door points and map points marked
+    /// and each door drawn as its animation looks when open. Also each outdoor door like that.
     /// </summary>
     public static class MapShot
     {
@@ -67,12 +70,51 @@ namespace CollectionGame.EditorTools
             foreach (var (name, area) in CloseUps)
                 Shot(cam, area, CloseUpPixelsPerTile, Path.Combine(outDir, "map-" + name + ".png"));
 
+            // The venues as the player sees them: the room, its light and the people who work there.
+            var npcs = new NpcController(view.transform);
+            cam.backgroundColor = MapView.VoidColor; // as in the game: around a room it is dark
+            foreach (var (id, area) in LakeMap.Interiors)
+                Shot(cam, Around(area), CloseUpPixelsPerTile, Path.Combine(outDir, "map-room-" + id + ".png"));
+
+            // The same with the doors: markers on both points (cyan: outside, yellow: inside) and the doors open.
+            var marks = new GameObject("DoorMarks");
+            foreach (var side in Areas.Sides)
+            {
+                DoorEffect.Play(marks.transform, side).Pose(1f);
+                Mark(marks.transform, side.Point, side.Entering ? Color.cyan : Color.yellow);
+            }
+            foreach (var (id, area) in LakeMap.Interiors)
+                Shot(cam, Around(area), CloseUpPixelsPerTile, Path.Combine(outDir, "map-room-" + id + "-doors.png"));
+            foreach (var d in LakeMap.Doors)
+                Shot(cam, new RectInt(Mathf.RoundToInt(d.outside.x) - 8, Mathf.RoundToInt(d.outside.y) - 7, 16, 10), CloseUpPixelsPerTile, Path.Combine(outDir, "map-door-" + d.id + ".png"));
+            UnityEngine.Object.DestroyImmediate(marks);
+            npcs.Views.ToList().ForEach(v => UnityEngine.Object.DestroyImmediate(v.gameObject));
+
+            cam.backgroundColor = Color.magenta;
             var overlay = CollisionOverlay();
+            foreach (var (id, area) in LakeMap.Interiors)
+                Shot(cam, Around(area), CloseUpPixelsPerTile, Path.Combine(outDir, "map-room-" + id + "-collision.png"));
             Shot(cam, whole, OverviewPixelsPerTile, Path.Combine(outDir, "map-collision.png"));
             Shot(cam, CloseUps[0].area, CloseUpPixelsPerTile, Path.Combine(outDir, "map-plaza-collision.png"));
 
             UnityEngine.Object.DestroyImmediate(overlay);
             Debug.Log($"[MapShot] {LakeMap.Width}x{LakeMap.Height}, {LakeMap.Pieces.Length} pieces, {MapView.Seats.Count} seats -> {outDir}");
+        }
+
+        /// <summary>A room with two tiles of what surrounds it.</summary>
+        static RectInt Around(RectInt area) => new RectInt(area.x - 2, area.y - 2, area.width + 4, area.height + 4);
+
+        static void Mark(Transform parent, Vector2 point, Color colour)
+        {
+            var go = new GameObject("Mark");
+            go.transform.SetParent(parent, false);
+            go.transform.position = Coords.ToUnity(point);
+            go.transform.rotation = Quaternion.Euler(0f, 0f, 45f);
+            go.transform.localScale = new Vector3(0.4f, 0.4f, 1f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = DoorEffect.Pixel;
+            sr.color = colour;
+            sr.sortingOrder = MapLayout.AboveOrder + 2;
         }
 
         static GameObject CollisionOverlay()

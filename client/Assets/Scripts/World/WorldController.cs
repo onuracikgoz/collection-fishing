@@ -54,6 +54,15 @@ namespace CollectionGame.World
         NpcController npcs;
         bool inputLatched;
         MiniMap miniMap;
+        readonly DoorFlow doors = new DoorFlow();
+        WorldSounds sounds;
+        /// <summary>No door effects for others until then: arriving somewhere brings a whole crowd into view.</summary>
+        float quietUntil;
+        const float QuietAfterArrival = 0.6f;
+        /// <summary>Someone who appears or vanishes this near a door point went through it (Öneri).</summary>
+        const float DoorEffectReach = 2f;
+        /// <summary>Doors farther than this from us are off the screen: no effect, no sound.</summary>
+        const float DoorEffectRange = 16f;
 
         /// <param name="switchServer">Joins another server beside a friend: (matchId, serverName, friendUserId).</param>
         public static WorldController Create(Connection net, string serverName, Action<string> onDisconnected, Action<string, string, string> switchServer)
@@ -94,6 +103,7 @@ namespace CollectionGame.World
             world.collection.Whisper = (id, name) => world.whispers.OpenWith(id, name);
             world.BuildHud();
             go.AddComponent<MapView>();
+            world.sounds = new WorldSounds(go);
             return world;
         }
 
@@ -214,6 +224,18 @@ namespace CollectionGame.World
             whispers?.Destroy();
         }
         public void WalkTo(Vector2 target) => mover?.SetTarget(target);
+        /// <summary>The venue we are in, "" outdoors.</summary>
+        public string MyArea => mover == null ? Areas.Outdoors : Areas.At(mover.Position);
+        public bool ThroughDoor => doors.Busy;
+
+        /// <summary>E next to a door: ask the server to take us through. False when no door is in reach.</summary>
+        public bool UseDoor()
+        {
+            if (mover == null || trade.Active || fishing.BlocksMovement) return false;
+            if (!Areas.DoorInReach(mover.Position, out var side)) return false;
+            doors.Request(side);
+            return true;
+        }
         public void Say(string text) => net.Send(OpCode.Say, new SayMsg { text = text });
         public int Corrections { get; private set; }
         public int BubblesHeard { get; private set; }
@@ -231,6 +253,7 @@ namespace CollectionGame.World
             cam.orthographic = true;
             cam.backgroundColor = new Color(0.13f, 0.2f, 0.13f);
             cam.clearFlags = CameraClearFlags.SolidColor;
+            if (FindAnyObjectByType<AudioListener>() == null) cam.gameObject.AddComponent<AudioListener>();
         }
 
         void Update()
@@ -255,9 +278,10 @@ namespace CollectionGame.World
                 // The trade window holds both players in place (the server ignores MOVE and CAST).
                 // An open window does not stop walking (31.10.2026, Onur): a walk goes on, keys still
                 // walk, clicks on the map still walk; only casting waits until the windows close.
-                if (fishing.BlocksMovement || trade.Active) inputLatched = true;
+                // Through a door too: a key held to walk in must be pressed again on the other side.
+                if (fishing.BlocksMovement || trade.Active || doors.Frozen) inputLatched = true;
                 else if (inputLatched && keys == Vector2.zero && !mouseHeld) inputLatched = false;
-                var frozen = fishing.BlocksMovement || trade.Active || inputLatched;
+                var frozen = fishing.BlocksMovement || trade.Active || doors.Frozen || inputLatched;
                 if (frozen) mover.ClearTarget();
                 else ReadMouse();
                 var move = mover.Tick(frozen ? Vector2.zero : keys, Time.deltaTime, now);
@@ -268,13 +292,17 @@ namespace CollectionGame.World
                     net.Send(OpCode.Sit, new SitMsg { seatId = pendingSeat });
                     pendingSeat = null;
                 }
+                if (doors.TrySend(mover.Synced, now, out var doorOp, out var doorMsg)) net.Send(doorOp, doorMsg);
+                var through = doors.Tick(Time.deltaTime, now);
+                if (through != null) Arrive(through, now);
+                sounds.Tick(Areas.At(mover.Position), Time.deltaTime);
                 me.SetState(mover.Position, mover.Facing, mover.Moving);
                 fishing.RightClickTaken = RightClickPlayer();
                 fishing.Update(mover.Position, mover.Facing, Typing || trade.Active, blocked, cam);
                 fishingHud.Tick(cam, me.transform.position, mover.Position, fishing);
                 collection.Update(Typing);
                 social.Update(Typing);
-                if (!Typing && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) ToggleSeat();
+                if (!Typing && !doors.Frozen && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) UseWhatIsHere();
                 economy.Update(Typing);
                 market.Update(Typing);
                 npcs.Update(mover.Position, Typing);
@@ -331,6 +359,45 @@ namespace CollectionGame.World
             var up = line + 4f * Gui.Scale;
             if (social.StatusOf.TryGetValue(view.Id, out var status) && !string.IsNullOrEmpty(status)) up += line + 2f * Gui.Scale;
             return head + new Vector2(0f, up);
+        }
+
+        // E: get up when seated, else go through the door in reach, else sit. (NPCs answer E themselves.)
+        void UseWhatIsHere()
+        {
+            if (me.Seat != null || !UseDoor()) ToggleSeat();
+        }
+
+        /// <summary>The screen is black: show the other side of the door, where the server put us.</summary>
+        void Arrive(DoorResultMsg r, float now)
+        {
+            me.StandUp();
+            npcs.CancelWalk();
+            mover.Teleport(new Vector2(r.x, r.y), r.dir);
+            me.SetState(mover.Position, mover.Facing, false);
+            quietUntil = now + QuietAfterArrival;
+        }
+
+        void OnDoorResult(DoorResultMsg r)
+        {
+            var refused = doors.OnResult(r);
+            if (refused != null)
+            {
+                Debug.Log($"[Door] {r.doorId} refused: {refused}");
+                Toasts.Show(Loc.Reason("door", refused), true);
+                return;
+            }
+            if (r.ok) sounds.Door();
+        }
+
+        /// <summary>Another player appeared or vanished: next to a door that means they went through it.</summary>
+        void ShowDoorUse(Vector2 where, float now)
+        {
+            if (mover == null || doors.Busy || now < quietUntil) return;
+            if (!Areas.DoorNear(where, DoorEffectReach, out var side)) return;
+            var away = Vector2.Distance(side.Point, mover.Position);
+            if (away > DoorEffectRange || Areas.At(side.Point) != Areas.At(mover.Position)) return;
+            DoorEffect.Play(transform, side);
+            sounds.Door(1f - away / DoorEffectRange);
         }
 
         // E: SIT on the nearest chair (the server decides and answers SEAT_SHOW), E again stands up.
@@ -391,8 +458,11 @@ namespace CollectionGame.World
             var halfH = cam.orthographicSize;
             var halfW = halfH * cam.aspect;
             var p = me.transform.position;
-            var x = LakeMap.Width > 2 * halfW ? Mathf.Clamp(p.x, halfW, LakeMap.Width - halfW) : LakeMap.Width / 2f;
-            var y = LakeMap.Height > 2 * halfH ? Mathf.Clamp(p.y, -LakeMap.Height + halfH, -halfH) : -LakeMap.Height / 2f;
+            var areaId = Areas.At(Coords.ToServer(p));
+            var area = Areas.Rect(areaId);
+            var x = Areas.ViewStart(p.x, 2 * halfW, area.x, area.width) + halfW;
+            var y = -(Areas.ViewStart(-p.y, 2 * halfH, area.y, area.height) + halfH);
+            cam.backgroundColor = areaId == Areas.Outdoors ? new Color(0.13f, 0.2f, 0.13f) : (Color)MapView.VoidColor;
             // One screen pixel in world units. The camera centre must sit on a pixel edge so tile edges land
             // on pixel edges: with an odd screen width or height (Free Aspect game view, a dragged window)
             // the centre is in the middle of a pixel, so shift it half a pixel, or the tiles sample their
@@ -413,6 +483,7 @@ namespace CollectionGame.World
                     var w = JsonUtility.FromJson<WelcomeMsg>(m.Json);
                     serverName = w.serverName;
                     var start = new Vector2(w.you.x, w.you.y);
+                    quietUntil = now + QuietAfterArrival;
                     mover = new LocalMover(start);
                     fishing.OnWelcome(w);
                     economy.OnWelcome();
@@ -440,6 +511,7 @@ namespace CollectionGame.World
                         else known.view.StandUp();
                         break;
                     }
+                    ShowDoorUse(new Vector2(e.x, e.y), now);
                     var view = CharacterView.Create(transform, e.id, e.name, e.look);
                     var remote = new RemoteMover(e, now);
                     view.SetState(remote.Position, remote.Facing, remote.Moving);
@@ -455,6 +527,7 @@ namespace CollectionGame.World
                     var l = JsonUtility.FromJson<PlayerLeaveMsg>(m.Json);
                     if (others.TryGetValue(l.id, out var gone))
                     {
+                        ShowDoorUse(gone.mover.Position, now);
                         Destroy(gone.view.gameObject);
                         others.Remove(l.id);
                     }
@@ -517,12 +590,19 @@ namespace CollectionGame.World
                     var t = JsonUtility.FromJson<TeleportMsg>(m.Json);
                     if (string.IsNullOrEmpty(t.reason) && mover != null)
                     {
+                        doors.Cancel();
                         mover.Teleport(new Vector2(t.x, t.y));
                         me.SetState(mover.Position, mover.Facing, false);
+                        quietUntil = now + QuietAfterArrival;
+                        var behind = LakeMap.Doors.FirstOrDefault(d => d.id == t.doorId);
+                        if (behind.id != null) Toasts.Show(Loc.T("door.friend_inside", ("place", Venues.Name(behind.interiorId))));
                     }
                     if (!market.OnTeleport(t) && (miniMap == null || !miniMap.OnTeleport(t))) social.OnTeleport(t);
                     break;
                 }
+                case OpCode.DoorResult:
+                    OnDoorResult(JsonUtility.FromJson<DoorResultMsg>(m.Json));
+                    break;
                 case OpCode.SeatShow:
                     OnSeatShow(JsonUtility.FromJson<SeatShowMsg>(m.Json));
                     break;
@@ -761,6 +841,7 @@ namespace CollectionGame.World
             Gui.Begin();
             DrawLabels();
             DrawHud();
+            DrawBlackout();
         }
 
         void DrawLabels()
@@ -769,10 +850,37 @@ namespace CollectionGame.World
             economy.DrawMarkers(cam);
             market.DrawMarkers(cam);
             if (me != null) DrawLabel(me, true);
+            DrawDoorHint();
             if (npcs != null && mover != null)
                 foreach (var view in npcs.Views) DrawNpcLabel(view);
             foreach (var (view, _) in others.Values)
                 if (ClientSettings.ShowNames) DrawLabel(view, false);
+        }
+
+        /// <summary>"[E] Gir: Banka" over the door in reach.</summary>
+        void DrawDoorHint()
+        {
+            if (mover == null || doors.Busy || me.Seat != null || !Areas.DoorInReach(mover.Position, out var side)) return;
+            var label = "[E] " + (side.Entering ? Loc.T("door.enter", ("place", Venues.Name(side.InteriorId))) : Loc.T("door.exit"));
+            var over = side.Entering ? side.Point + new Vector2(0f, -2.4f) : side.Point + new Vector2(0f, 1f);
+            var at = Gui.ToGui(cam.WorldToScreenPoint(Coords.ToUnity(over)));
+            var size = Gui.NameMe.CalcSize(new GUIContent(label)) + new Vector2(6f, 4f);
+            var r = new Rect(at.x - size.x / 2f, at.y - size.y, size.x, size.y);
+            if (UiRoot.Covers(Gui.ToScreen(r.center))) return;
+            GUI.Label(new Rect(r.x + 1, r.y + 1, r.width, r.height), label, Gui.Shadow);
+            GUI.Label(r, label, Gui.NameMe);
+        }
+
+        void DrawBlackout()
+        {
+            if (doors.Fade <= 0f) return;
+            var matrix = GUI.matrix;
+            var color = GUI.color;
+            GUI.matrix = Matrix4x4.identity;
+            GUI.color = new Color(0f, 0f, 0f, doors.Fade);
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = color;
+            GUI.matrix = matrix;
         }
 
         void DrawNpcLabel(CharacterView view)
