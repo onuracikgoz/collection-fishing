@@ -67,7 +67,7 @@ Her mekan 6 orta parça + ortak sheet'lerden 2-5 küçük parça ve halı alır 
 `clean_ai.py` ve `harita_assets.py`'nin davranışından; promptlarda karşılığı yazılı, görsel indikten sonra da bak:
 
 - Nesnenin **içindeki beyaza yakın alanlar delik sayılıp silinir** (mermer, ayna, cam, buz, kağıt). Görselde yine de varsa o sheet'i `HOLE=0 python3 tools/pixel-art/harita_assets.py <ad>` ile dene; bu kez sandalye bacağı arası gibi gerçek boşluklar beyaz kalır, kontrol et.
-- Renkler ortak cozy palete çekilir. Neon ve kristal sheet'leri (`disko`, `ic_disko`, `ic_magara`, `ic_kucuk_b`) soluk çıkarsa `PALETTE=own` ile karşılaştır.
+- Görsel kendi renklerini korur (karar 01.12.2026, Onur); en fazla 40 renk kalır. Çok renkli sheet'lerde küçük vurgu renkleri (çiçek, neon, kristal) kaybolursa `NCOL=64 python3 tools/pixel-art/harita_assets.py <ad>` ile dene. `PALETTE=cozy` eski ortak palete çeker.
 - Gövdeden kopuk her piksel kümesi **ayrı parça** sayılır ve betik "N parça bulundu" diye durur. Kıvılcım, ışık halesi, buhar istenmez; oyunda efekt olarak eklenir.
 - Cepheler **tek tek** üretilir (3 binayı bir görsele koymak çözünürlüğü hedef boyun altına düşürür).
 

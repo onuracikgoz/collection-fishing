@@ -1,5 +1,6 @@
 """Ortak cozy palet: zemin paletleri (ground.py, STYLE=cozy) + AI kaynak görsellerinden (ai-src/*.png)
-Lab uzayında k-means ile seçilen renkler. Bütün AI binaları bu palete eşlenir: hepsi aynı renk ailesinde kalır.
+Lab uzayında k-means ile seçilen renkler. Gemini görselleri artık varsayılan olarak bu palete eşlenmez, kendi renklerini
+korur (karar 01.12.2026, Onur); palet PALETTE=cozy ve tile_check.py --shrink için durur.
 Çalıştır: python3 tools/pixel-art/cozy_palette.py  ->  tools/pixel-art/cozy_palette.json (+ önizleme png)
 """
 import glob, json, os, sys
