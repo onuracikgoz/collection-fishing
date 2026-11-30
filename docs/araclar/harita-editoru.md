@@ -59,7 +59,36 @@ Kısa yol: Project'te bir veya birkaç .png seç, `CollectionGame > Map > Slice 
 4. Play. Prefab'ı boyayıp Export etmezsen Console'da "markers changed after the last export" uyarısı çıkar, yürürken sunucu seni geri çeker.
 5. Commit: `Lake.prefab`, `Assets/Map/`, `LakeMapData.cs`, `server/src/data/lake-map.ts` ve `.meta` dosyaları.
 
+## Harita v1 yerleşimi (`lake.json` üretilir)
+
+`content/maps/lake.json` elle düzenlenmez. Yerleşim `content/maps/layout-v1.json`'dadır; betik onu tile'lara çevirir:
+
+```bash
+python3 tools/mapgen/build.py          # layout-v1.json -> lake.json
+python3 tools/mapgen/build.py --check  # lake.json güncel mi
+python3 tools/mapgen/test_build.py     # betiğin testi (lake.json güncelliği dahil)
+cd server && npm test                  # sunucunun harita kontrolü ve suların bantları
+```
+
+> **Client henüz eski haritada (T15'e kadar).** `LakeMapData.cs` ve `MapView.cs` 128 × 96'lık eski haritayı tutuyor; yeni `lake.json` ile oyunda sunucu yürüyüşü sürekli geri çeker. Yukarıdaki Unity **Export**'unu da bu arada çalıştırma (`server/src/data/lake-map.ts`'in üstüne yazar).
+
+| Alan | Ne |
+|---|---|
+| `water_shapes` | Suyun biçimi: `ellipse [cx, cy, rx, ry]`, `rect [x, y, w, h]`, `polygon [[x, y]...]` ya da `line` + `width` (dere). Merkezi biçimin içinde olan tile sudur |
+| `decks` | Suyun üstünde yürünen yerler: iskele, platform, köprü (aynı biçimler) |
+| `waters` | İsimli su dikdörtgenleri, `lake.json`'a aynen geçer. Çakışırsa **ilk yazılan** kazanır; bu yüzden gölün içindeki `iskele` ve `derin_platform` üstte, `buyuk_gol` sonda |
+| `pieces` | Yerleşen görseller: `art`, ayak noktası `x`, `y` ve isteğe bağlı `block [[dx, dy, w, h]]` (ayağa göre, tam tile'a denk gelmeli). Binayı taşıyınca engeli de taşınır |
+| `blocked` | Görsele bağlı olmayan engel dikdörtgenleri |
+| `roads` | Sadece çizim (çarpışma değil): `stone`, `dirt`, `path`; `line` + `width` ya da `rect` |
+| `spawn`, `points`, `seats` | `lake.json`'a aynen geçer |
+
+Betik şu hatalarda durur: engel suyun, köprünün ya da başka bir engelin üstünde; `spawn`'dan yürünerek ulaşılamayan nokta ya da oturma yeri; ortası kesilen yol; isimsiz su; yürünebilen hiçbir yerden balık tutulamayan su.
+
+Bantlar (kıyı / orta / derin) dosyada yoktur, sunucu karaya uzaklıktan hesaplar; bir suyun derin olup olmaması **genişliğine** bağlıdır. `server/test/mapFile.test.ts` her suyun bantlarını tasarıma göre kontrol eder.
+
 ## Harita önizlemesi (Unity'siz PNG)
+
+Bugünkü görüntü: `docs/gorsel/harita-v1-onizleme.png` (harita değişince yeniden üret).
 
 Haritayı Unity açmadan görmek için. Harita değiştiren her PR'da önizlemeye bakılır.
 
@@ -74,23 +103,22 @@ python3 tools/mapgen/test_preview.py            # aracın testi
 | `--map <dosya>` | Başka bir harita dosyası çizer (varsayılan `content/maps/lake.json`) |
 | `--scale <n>` | Tile başına piksel (varsayılan 12) |
 | `--regions <dosya>` | Bölge etiketleri (varsayılan `tools/mapgen/regions.json`) |
-| `--no-code` | Sadece harita dosyasını çizer; C#'tan okunan yol, iskele ve parçaları atlar |
+| `--layout <dosya>` | Yol, köprü ve parçaların okunacağı yerleşim (varsayılan `content/maps/layout-v1.json`) |
+| `--no-code` | C# kaynaklarını hiç okumaz; yerleşimi uymayan harita yalnız kendi verisiyle çizilir |
 
 Neyin nereden geldiği:
 
 - **`lake.json`:** su, engel, spawn, noktalar, oturma yerleri ve isimli su çerçeveleri.
-- **`MapView.cs` (regex ile okunur):** yollar ve meydan (`Plaza`, `Roads`), yerleşik parçalar (`MapArt`, ayrıca `CafeBase` ve `FishShopBase`). İskele `LakeMap.cs` `Pier`'den gelir. Parçanın çerçevesi görselinin boyutudur (alt orta = ayak noktası, 32 px = 1 tile), engel değildir. Kafe terasının masa ve bankları çizilmez; sandalyeler oturma noktası olarak görünür.
+- **`layout-v1.json`:** yollar, iskele ve köprüler, yerleşik parçalar. Yerleşimin `id`, `width`, `height` değeri haritayla uyuşmalı. Parçanın çerçevesi görselinin boyutudur (alt orta = ayak noktası, 32 px = 1 tile), engel değildir. Parça adları üst üste binmesin diye kaydırılır, kayan ad ayak noktasına ince çizgiyle bağlanır.
+- **C# kaynakları (yedek):** yerleşim haritaya uymuyorsa (eski harita) yollar ve parçalar `MapView.cs`'ten, iskele `LakeMap.cs`'ten regex ile okunur.
 - **`regions.json`:** bölge adları (harita dosyasında bölge alanı yok). Dosyadaki `id`, `width`, `height` haritayla uyuşmazsa etiketler uyarıyla atlanır; haritayı değiştirince burayı da güncelle.
-
-C# kaynakları haritayla uyuşmuyorsa (ör. harita dosyası yeni yerleşime geçmiş, `MapView.cs` henüz eskiyse) `--no-code` kullan.
 
 ## Haritayı değiştirince güncellenecekler
 
-Bu yerler eski test haritasının koordinatlarına bağlı. İskeleyi, Banka'yı ya da göl kıyısını taşırsan elle güncelle:
+Sunucu banka ve pazar yerini haritadaki `bank` ve `market` noktalarından okur. Şunlar ise koordinatlara elle bağlıdır:
 
-- `server/src/config.ts` `STASH.bank` (şimdi `30.5, 78.5`) ve haritada Banka yazısı (`docs/protokol.md` Depo).
-- `server/test/map.test.ts` ve `server/test/water.test.ts` (iskele ve göl koordinatları).
-- `server/scripts/smoke-test.mjs` (iskeleye yürüme `74.5, 47.5 → 85.4, 47.5`, atış `88.5, 47.5`).
+- `server/test/` (`mapFile`, `map`, `water`, `fishing`, `social`, `catalog`, `energy-save`, `diamond`: iskele, göl ve banka koordinatları).
+- `server/scripts/smoke-test.mjs` (iskeleye, bankaya ve pazara yürüyüş yolları, atış noktaları).
 - `client/Assets/Scripts/Dev/Autopilot.cs` (iskele ucu).
-- `docs/tasarim/16-ilk-harita.md`.
 - `tools/mapgen/regions.json` (önizlemedeki bölge adları).
+- `docs/tasarim/21-harita-v1.md`.
