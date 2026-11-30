@@ -36,8 +36,8 @@ export const WORLD = {
   speedTolerance: 1.2, // accepted speed = walkSpeed × tolerance
   burstSeconds: 0.5, // most walking that can pile up between MOVEs (Öneri)
   maxMovesPerTick: 4, // extra MOVEs from one player in a tick are dropped
-  viewRadius: 20, // tiles, PLAYER_ENTER inside this (Öneri)
-  viewLeaveRadius: 22, // tiles, PLAYER_LEAVE outside this (Öneri)
+  viewRadius: 32, // tiles, PLAYER_ENTER inside this; covers the client's widest view (Öneri)
+  viewLeaveRadius: 35, // tiles, PLAYER_LEAVE outside this (Öneri)
   chatRadius: 12, // tiles, BUBBLE goes to players inside this (Öneri)
 };
 

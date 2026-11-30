@@ -142,12 +142,12 @@ describe('map file venues', () => {
 });
 
 describe('checkAreaRules', () => {
-  const gap = WORLD.viewLeaveRadius + 1;
+  const gap = 23; // what the fake map's rooms are laid out for
   const rules = (interiors = map.interiors) => checkAreaRules(map.outdoor, interiors, gap, INTERIORS);
 
   it('passes the test map and the real map', () => {
     expect(rules()).toEqual([]);
-    expect(checkAreaRules(LAKE.outdoor, LAKE.interiors, gap, INTERIORS)).toEqual([]);
+    expect(checkAreaRules(LAKE.outdoor, LAKE.interiors, WORLD.viewLeaveRadius + 1, INTERIORS)).toEqual([]);
   });
   it('wants the gap on at least one axis', () => {
     const [cafe, bank] = map.interiors;

@@ -27,7 +27,7 @@ Aynı hesap ikinci kez girerse eski bağlantı match'ten atılır, yeni bağlant
 - Sunucu her `MOVE`'u kontrol eder: hız sınırı (yürüme hızı × 1.2 tolerans), harita sınırı, çarpışma. Geçersizse son geçerli konumu `CORRECTION` ile döner, client oraya ışınlanır.
 - Hız sınırı bir "yürüme bütçesi"dir: bütçe saniyede yürüme hızı × 1.2 tile dolar, en fazla 0.5 saniyelik yol birikir (Öneri). Ağ yüzünden üst üste gelen mesajlar böylece haksız düzeltme almaz.
 - Yürüme hızı (Öneri): **4 tile/sn**, sunucu config'idir.
-- Yakınlık (Öneri): görüş yarıçapı **20 tile**, görüşten çıkma **22 tile** (sınırda gidip gelen oyuncu titremesin). `PLAYER_ENTER` tam durumu taşır, `SNAPSHOT` sadece değişenleri. İç mekanlarda yarıçap yerine mekanın tamamı geçerlidir (Kapılar ve iç mekanlar).
+- Yakınlık (Öneri): görüş yarıçapı **32 tile**, görüşten çıkma **35 tile** (client'ın en geniş görüşü her yana 32 tile'ı geçmez, `docs/tasarim/15-gorsel-stil.md` Kamera) (sınırda gidip gelen oyuncu titremesin). `PLAYER_ENTER` tam durumu taşır, `SNAPSHOT` sadece değişenleri. İç mekanlarda yarıçap yerine mekanın tamamı geçerlidir (Kapılar ve iç mekanlar).
 - Başlangıç: ilk girişte meydan, sonraki girişlerde son konum (`docs/tasarim/02-harita-sunucu.md`).
 
 ### Chat kuralları

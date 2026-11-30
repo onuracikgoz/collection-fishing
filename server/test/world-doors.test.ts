@@ -1,5 +1,5 @@
 // Doors through the real match loop, on a fake map with venues: who is moved, who is told, who sees and hears whom.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { DOORS, INTERIORS, WORLD } from '../src/config';
 import { worldInit, worldJoin, worldJoinAttempt, worldLeave, worldLoop, WorldState } from '../src/match/world';
 import { OpCode } from '../src/protocol';
@@ -75,6 +75,15 @@ const only = (messages: World['sent'], op: number) => messages.filter((m) => m.o
 /** The ids `to` was told about with this op, sorted. */
 const toldAbout = (messages: World['sent'], op: number, to: string) =>
   only(messages, op).filter((m) => m.to.indexOf(to) >= 0).map((m) => m.body.id).sort();
+
+// The fake map is small, so these tests use their own view radius, not the game's.
+const { viewRadius, viewLeaveRadius } = WORLD;
+beforeAll(() => {
+  Object.assign(WORLD, { viewRadius: 20, viewLeaveRadius: 22 });
+});
+afterAll(() => {
+  Object.assign(WORLD, { viewRadius, viewLeaveRadius });
+});
 
 const cafeCapacity = INTERIORS.cafe.capacity;
 afterEach(() => {
