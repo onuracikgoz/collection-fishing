@@ -8,8 +8,8 @@ namespace CollectionGame.EditorTools
 {
     /// <summary>
     /// Checks of the client's scene-free logic against the real map data: doors, areas, the camera
-    /// clamp, the door flow and the texts of the server's place refusals. There are no play-mode tests, so run this after changing them
-    /// (also on a copy of the project):
+    /// clamp, the door flow and the texts of the server's place refusals. There are no play-mode tests,
+    /// so run this after changing them (also on a copy of the project):
     ///   Unity -batchmode -nographics -projectPath client -executeMethod CollectionGame.EditorTools.ClientChecks.Run -quit -logFile -
     /// Exit code 1 and "[ClientChecks] FAILED" if anything is wrong.
     /// </summary>
