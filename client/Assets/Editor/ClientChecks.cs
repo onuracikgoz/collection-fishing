@@ -25,6 +25,7 @@ namespace CollectionGame.EditorTools
             {
                 DoorsOnTheMap();
                 CameraClamp();
+                Zoom();
                 Flow();
             }
             catch (Exception e)
@@ -76,6 +77,23 @@ namespace CollectionGame.EditorTools
             Check(Areas.ViewStart(158f, 20f, 0f, 160f) == 140f, "view stops at the far edge: nothing beyond the outdoor area shows");
             // Smaller than the view: the area is centred wherever the player stands.
             Check(Areas.ViewStart(201f, 40f, 200f, 22f) == 191f && Areas.ViewStart(220f, 40f, 200f, 22f) == 191f, "a small room stays centred");
+        }
+
+        static void Zoom()
+        {
+            // Default: the whole zoom nearest to about 24 tiles of height.
+            Check(CameraZoom.Default(1366, 768) == 1 && CameraZoom.Default(1920, 1080) == 1, "zoom 1 up to 1080p");
+            Check(CameraZoom.Default(2560, 1440) == 2 && CameraZoom.Default(3840, 2160) == 3, "larger screens zoom in");
+            // No screen and no wheel choice shows more to a side than the server sends.
+            foreach (var (w, h) in new[] { (800, 600), (1366, 768), (1920, 1080), (2048, 1152), (2560, 1080), (2560, 1440), (3024, 1964), (3440, 1440), (3840, 2160), (5120, 1440) })
+                for (var step = -5; step <= 5; step++)
+                {
+                    var zoom = CameraZoom.For(w, h, step);
+                    Check(zoom >= 1 && w / (2f * CameraZoom.PixelsPerTile * zoom) <= CameraZoom.MaxHalfWidth, $"{w}x{h} step {step}: inside the view radius");
+                }
+            Check(CameraZoom.For(1920, 1080, 1) == 2 && CameraZoom.For(1920, 1080, 2) == 3 && CameraZoom.For(1920, 1080, 9) == 3, "three levels at 1080p");
+            Check(CameraZoom.For(1920, 1080, -1) == 1, "nothing farther than the farthest");
+            Check(CameraZoom.For(3840, 2160, -1) == 2 && CameraZoom.For(3840, 2160, -2) == 2, "4K stops at zoom 2");
         }
 
         static void Flow()
