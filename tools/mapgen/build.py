@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Builds content/maps/lake.json from the shapes in content/maps/layout-v1.json.
+"""Builds content/maps/lake.json from the shapes in content/maps/layout-v1.json,
+and the client's two copies of it (LakeMapData.cs, LakeMapDrawing.cs).
 
-Usage: python3 tools/mapgen/build.py            write lake.json
-       python3 tools/mapgen/build.py --check    fail if lake.json is not up to date
+Usage: python3 tools/mapgen/build.py            write the three files
+       python3 tools/mapgen/build.py --check    fail if one is not up to date
 
-Edit the layout, never lake.json. See docs/araclar/harita-editoru.md. Named
+Edit the layout, never the generated files. See docs/araclar/harita-editoru.md. Named
 waters, points and seats are copied as written; the server checks them again
 when it loads the map (server/src/rules/mapFile.ts).
 """
@@ -18,6 +19,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LAYOUT = ROOT / "content/maps/layout-v1.json"
 OUT = ROOT / "content/maps/lake.json"
+CLIENT_DIR = ROOT / "client/Assets/Scripts/World"
+CLIENT_COLLISION = CLIENT_DIR / "LakeMapData.cs"
+CLIENT_DRAWING = CLIENT_DIR / "LakeMapDrawing.cs"
+
+# What the client paints on a tile (LakeMap.Ground). Where kinds meet, the later one here wins.
+GROUND_GRASS = "."
+GROUND_KINDS = {"sand": "N", "path": "D", "dirt": "D", "stone": "S"}
 
 WALK, BLOCK, WATER = ".", "#", "~"
 CAST_STAND = 1.5  # a player fishes from at most this far from water (server FISHING config)
@@ -182,6 +190,128 @@ def build(layout):
     }
 
 
+def ground_rows(layout):
+    """One character per tile: what the client paints there. Collision is not read from this:
+    grass '.', sand 'N', dirt 'D', stone 'S', water '~' (also under piers and bridges)."""
+    width, height = layout["width"], layout["height"]
+    grid = [[GROUND_GRASS] * width for _ in range(height)]
+    painted = layout.get("ground", []) + layout["roads"]
+    for kind, char in GROUND_KINDS.items():
+        for shape in painted:
+            if shape["kind"] == kind:
+                for x, y in shape_tiles(shape, width, height):
+                    grid[y][x] = char
+    unknown = {s["kind"] for s in painted} - set(GROUND_KINDS)
+    if unknown:
+        raise ValueError(f"unknown ground kinds {sorted(unknown)}")
+    water = set().union(*(shape_tiles(s, width, height) for s in layout["water_shapes"]))
+    for x, y in water:
+        grid[y][x] = WATER
+    return ["".join(r) for r in grid]
+
+
+def plank_rects(layout):
+    """The piers, platform and bridges the client lays planks on, whole rectangles so their edges are straight."""
+    for deck in layout["decks"]:
+        if "rect" not in deck:
+            raise ValueError(f"deck {deck.get('name', deck)}: must be a rect")
+    return [tuple(deck["rect"]) for deck in layout["decks"]]
+
+
+def merge_rects(rows, chars):
+    """The tiles holding one of `chars` as rectangles: runs in a row, stacked while they match."""
+    done, open_runs = [], {}
+    for y, row in enumerate(rows + [""]):
+        runs, x = [], 0
+        while x < len(row):
+            if row[x] in chars:
+                start = x
+                while x < len(row) and row[x] in chars:
+                    x += 1
+                runs.append((start, x - start))
+            else:
+                x += 1
+        for run in list(open_runs):
+            if run not in runs:
+                top = open_runs.pop(run)
+                done.append((run[0], top, run[1], y - top))
+        for run in runs:
+            open_runs.setdefault(run, y)
+    return sorted(done, key=lambda r: (r[1], r[0]))
+
+
+def cs_number(value):
+    return f"{value:g}f"
+
+
+def cs_class(header, body):
+    lines = header + ["using UnityEngine;", "", "namespace CollectionGame.World", "{",
+                      "    public static partial class LakeMap", "    {"] + body + ["    }", "}"]
+    return "\n".join(lines) + "\n"
+
+
+def client_collision(data):
+    """LakeMapData.cs, in the shape the Unity map editor's Export also writes."""
+    def rects(chars):
+        return [f"            new RectInt({x}, {y}, {w}, {h})," for x, y, w, h in merge_rects(data["rows"], chars)]
+
+    return cs_class(
+        ["// Collision of content/maps/lake.json. Written by tools/mapgen/build.py; do not edit by hand."],
+        [f"        public const int Width = {data['width']};",
+         f"        public const int Height = {data['height']};",
+         f"        public static readonly Vector2 Spawn = new Vector2({cs_number(data['spawn']['x'])}, {cs_number(data['spawn']['y'])});",
+         "",
+         "        /// <summary>Fishable water; also blocked.</summary>",
+         "        public static readonly RectInt[] Water =",
+         "        {"] + rects(WATER) + [
+         "        };",
+         "",
+         "        /// <summary>Everything nobody can stand on: the water above and the other blocked tiles.</summary>",
+         "        public static readonly RectInt[] Blocked =",
+         "        {"] + rects(BLOCK + WATER) + [
+         "        };",
+         "",
+         "        /// <summary>Fingerprint of the map prefab's markers at export time; 0 = not from a prefab.</summary>",
+         "        public const int MarkerHash = 0;"])
+
+
+def client_drawing(layout, data):
+    """LakeMapDrawing.cs: what the client paints and where it puts the art and the chairs."""
+    ground = [f'            "{row}",' for row in ground_rows(layout)]
+    planks = [f"            new RectInt({x}, {y}, {w}, {h})," for x, y, w, h in plank_rects(layout)]
+    pieces = [f'            ("{p["art"]}", {cs_number(p["x"])}, {cs_number(p["y"])}),' for p in layout["pieces"]]
+    seats = [f'            ("{s["id"]}", {cs_number(s["x"])}, {cs_number(s["y"])}, "{s["dir"]}"),' for s in data["seats"]]
+    return cs_class(
+        ["// How content/maps/lake.json looks, from content/maps/layout-v1.json.",
+         "// Written by tools/mapgen/build.py; do not edit by hand."],
+        ["        /// <summary>One row per tile row, one character per tile: grass '.', sand 'N', dirt 'D',",
+         "        /// stone 'S', water '~' (also under piers and bridges). Drawing only.</summary>",
+         "        public static readonly string[] Ground =",
+         "        {"] + ground + [
+         "        };",
+         "",
+         "        /// <summary>Piers, the platform and bridges: planks are drawn over these. Their tiles are walkable.</summary>",
+         "        public static readonly RectInt[] Planks =",
+         "        {"] + planks + [
+         "        };",
+         "",
+         "        /// <summary>Art under Assets/Art/Custom/ without \".png\"; x, y is its bottom-centre in server tiles.</summary>",
+         "        public static readonly (string art, float x, float y)[] Pieces =",
+         "        {"] + pieces + [
+         "        };",
+         "",
+         "        /// <summary>The map file's chairs (docs/protokol.md \"Oturma\").</summary>",
+         "        public static readonly (string id, float x, float y, string dir)[] SeatSpots =",
+         "        {"] + seats + [
+         "        };"])
+
+
+def outputs(layout):
+    """Every generated file's text, by path."""
+    data = build(layout)
+    return {OUT: dump(data), CLIENT_COLLISION: client_collision(data), CLIENT_DRAWING: client_drawing(layout, data)}
+
+
 def dump(data):
     """JSON with one map row, point, water or seat per line, so diffs stay readable."""
     parts = []
@@ -195,23 +325,22 @@ def dump(data):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Build a map file from a layout.")
-    parser.add_argument("--layout", default=LAYOUT)
-    parser.add_argument("--out", default=OUT)
-    parser.add_argument("--check", action="store_true", help="do not write; fail if the map file is out of date")
+    parser = argparse.ArgumentParser(description="Build the map file and the client's copies from a layout.")
+    parser.add_argument("--check", action="store_true", help="do not write; fail if a generated file is out of date")
     args = parser.parse_args(argv)
     try:
-        text = dump(build(json.loads(Path(args.layout).read_text(encoding="utf-8"))))
+        files = outputs(json.loads(LAYOUT.read_text(encoding="utf-8")))
     except (OSError, ValueError, KeyError) as error:
         sys.exit(f"error:\n{error}")
-    out = Path(args.out)
     if args.check:
-        if not out.exists() or out.read_text(encoding="utf-8") != text:
-            sys.exit(f"{out} is out of date: run python3 tools/mapgen/build.py")
-        print(f"{out} is up to date")
+        stale = [str(p) for p, text in files.items() if not p.exists() or p.read_text(encoding="utf-8") != text]
+        if stale:
+            sys.exit("out of date, run python3 tools/mapgen/build.py:\n" + "\n".join(stale))
+        print("map files are up to date")
         return
-    out.write_text(text, encoding="utf-8")
-    print(f"wrote {out}")
+    for path, text in files.items():
+        path.write_text(text, encoding="utf-8")
+        print(f"wrote {path.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

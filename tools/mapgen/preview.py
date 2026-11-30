@@ -4,13 +4,11 @@
 Usage: python3 tools/mapgen/preview.py out.png   (see docs/araclar/harita-editoru.md)
 
 Water, blocked tiles, spawn, points and seats come from the map file. Roads,
-decks and placed art are not in that file: they come from the layout it was built
-from (build.py), or, for a map the layout does not match, from the client's C#
-sources, read with regexes.
+sand, decks and placed art are not in that file: they come from the layout it was
+built from (build.py); a map the layout does not match is drawn without them.
 """
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -20,8 +18,6 @@ from build import LAYOUT as LAYOUT_FILE, shape_tiles
 
 ROOT = Path(__file__).resolve().parents[2]
 MAP_FILE = ROOT / "content/maps/lake.json"
-MAP_VIEW = ROOT / "client/Assets/Scripts/World/MapView.cs"
-LAKE_MAP = ROOT / "client/Assets/Scripts/World/LakeMap.cs"
 ART_DIR = ROOT / "client/Assets/Art/Custom"
 REGIONS_FILE = Path(__file__).resolve().parent / "regions.json"
 
@@ -31,7 +27,7 @@ GROUND = (150, 190, 105)
 WATER = (62, 124, 196)
 BLOCKED = (92, 70, 60)
 ROAD = (214, 188, 138)
-ROAD_COLORS = {"stone": (200, 190, 172), "dirt": ROAD, "path": (180, 160, 110)}
+ROAD_COLORS = {"stone": (200, 190, 172), "dirt": ROAD, "path": (180, 160, 110), "sand": (240, 222, 160)}
 PIER = (170, 122, 70)
 WATER_EDGE = (200, 230, 255)
 SPAWN = (255, 222, 0)
@@ -48,13 +44,11 @@ PIECE_COLORS = {
 }
 LEGEND = [
     ("Yürünür", GROUND), ("Su", WATER), ("Engel", BLOCKED), ("Taş yol / meydan", ROAD_COLORS["stone"]),
-    ("Toprak yol", ROAD), ("Patika", ROAD_COLORS["path"]), ("İskele / köprü", PIER),
+    ("Toprak yol", ROAD), ("Patika", ROAD_COLORS["path"]), ("Kum", ROAD_COLORS["sand"]), ("İskele / köprü", PIER),
     ("Spawn", SPAWN), ("Nokta", POINT), ("Oturma", SEAT),
     ("Bina", PIECE_COLORS["Buildings"]), ("Meydan parçası", PIECE_COLORS["Plaza"]),
     ("Süs", PIECE_COLORS["Props"]), ("Doğa", PIECE_COLORS["Nature"]), ("Su süsü", PIECE_COLORS["Water"]),
 ]
-
-NUM = r"\s*(-?\d+(?:\.\d+)?)f?\s*"
 
 
 def load_map(path):
@@ -66,66 +60,6 @@ def load_map(path):
     if unknown:
         raise ValueError(f"{path}: unknown tile characters {sorted(unknown)}")
     return data
-
-
-def strip_comments(source):
-    return re.sub(r"//[^\n]*", "", source)
-
-
-def block(source, name):
-    """The { ... }; initialiser of the array called `name`, or None."""
-    m = re.search(rf"\b{name}\s*=\s*\{{(.*?)\}};", source, re.S)
-    return m.group(1) if m else None
-
-
-def parse_rects(text):
-    return [tuple(int(v) for v in m) for m in
-            re.findall(r"new(?:\s+RectInt)?\s*\(\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", text)]
-
-
-def parse_rect_field(source, name):
-    """`name = new RectInt(x, y, w, h);` as a tuple, or None."""
-    m = re.search(rf"\b{name}\s*=\s*(new\s+RectInt\s*\([^)]*\))", source)
-    rects = parse_rects(m.group(1)) if m else []
-    return rects[0] if rects else None
-
-
-def parse_map_art(source):
-    """MapView.MapArt as [(path, x, y)]. Raises if an entry cannot be read, so none goes missing."""
-    body = block(strip_comments(source), "MapArt")
-    if body is None:
-        raise ValueError("MapArt not found in MapView.cs (use --no-code to draw the map file only)")
-    found = re.findall(rf'\(\s*"([^"]+)"\s*,{NUM},{NUM}\)', body)
-    if len(found) != len(re.findall(r'\(\s*"', body)):
-        raise ValueError("MapArt has an entry this script cannot read (expected (\"path\", 1.5f, 2f))")
-    return [(path, float(x), float(y)) for path, x, y in found]
-
-
-def parse_vector(source, name):
-    m = re.search(rf"\b{name}\s*=\s*new\s+Vector2\s*\({NUM},{NUM}\)", source)
-    return (float(m.group(1)), float(m.group(2))) if m else None
-
-
-def load_code_layers(map_view=MAP_VIEW, lake_map=LAKE_MAP):
-    view = strip_comments(Path(map_view).read_text(encoding="utf-8"))
-    lake = strip_comments(Path(lake_map).read_text(encoding="utf-8"))
-    roads = []
-    plaza = parse_rect_field(view, "Plaza")
-    if plaza:
-        roads.append(plaza)
-    roads += parse_rects(block(view, "Roads") or "")
-    if not roads:
-        print("warning: no Plaza / Roads found in MapView.cs", file=sys.stderr)
-    pieces = parse_map_art(view)
-    # The two buildings MapView places outside the MapArt list.
-    for name, path in (("CafeBase", "Cafe/kafe_gemini"), ("FishShopBase", "Buildings/balikci_gemini")):
-        feet = parse_vector(view, name)
-        if feet:
-            pieces.append((path, feet[0], feet[1]))
-        else:
-            print(f"warning: {name} not found in MapView.cs", file=sys.stderr)
-    pier = parse_rect_field(lake, "Pier")
-    return {"roads": [{"rect": r} for r in roads], "decks": [{"rect": pier}] if pier else [], "pieces": pieces}
 
 
 def same_map(extra, data):
@@ -140,7 +74,7 @@ def load_layout_layers(path, data):
     layout = json.loads(Path(path).read_text(encoding="utf-8"))
     if not same_map(layout, data):
         return None
-    return {"roads": layout["roads"], "decks": layout["decks"], "water_shapes": layout["water_shapes"],
+    return {"roads": layout.get("ground", []) + layout["roads"], "decks": layout["decks"],
             "pieces": [(p["art"], p["x"], p["y"]) for p in layout["pieces"]]}
 
 
@@ -230,13 +164,10 @@ def render(data, layers=None, regions=(), scale=12, art_dir=ART_DIR):
             if ch != ".":
                 d.rectangle(tiles(x, y, 1, 1), fill=WATER if ch == "~" else BLOCKED)
     if layers:
-        # A layout bridge or pier shows only where it carries someone over water.
-        over = None
-        if layers.get("water_shapes"):
-            over = set().union(*(shape_tiles(s, width, height) for s in layers["water_shapes"]))
+        # Piers and bridges: the whole rectangle, as the game lays its planks.
         for deck in layers["decks"]:
             for x, y in shape_tiles(deck, width, height):
-                if data["rows"][y][x] == "." and (over is None or (x, y) in over):
+                if data["rows"][y][x] == ".":
                     d.rectangle(tiles(x, y, 1, 1), fill=PIER)
 
     # Coordinate grid every 16 tiles.
@@ -317,16 +248,12 @@ def main(argv=None):
     parser.add_argument("--scale", type=int, default=12, help="pixels per tile (default: 12)")
     parser.add_argument("--layout", default=LAYOUT_FILE,
                         help="layout with roads, decks and art (default: content/maps/layout-v1.json)")
-    parser.add_argument("--no-code", action="store_true",
-                        help="never read the C# sources; a map without a matching layout is drawn on its own")
     args = parser.parse_args(argv)
     if args.scale < 2:
         parser.error("--scale must be at least 2")
     try:
         data = load_map(args.map)
         layers = load_layout_layers(args.layout, data)
-        if layers is None and not args.no_code:
-            layers = load_code_layers()
     except (OSError, ValueError, KeyError) as error:
         sys.exit(f"error: {error}")
     image = render(data, layers, load_regions(args.regions, data), args.scale)

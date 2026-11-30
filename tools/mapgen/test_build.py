@@ -60,11 +60,33 @@ class BuildTest(unittest.TestCase):
                               decks=[], roads=[], blocked=[[6, 0, 1, 8], [11, 0, 1, 8], [7, 0, 4, 1], [7, 7, 4, 1]])
 
 
-class MapFileTest(unittest.TestCase):
-    def test_lake_json_is_what_the_layout_builds(self):
-        """lake.json is generated: after editing layout-v1.json run build.py; never edit lake.json."""
-        built = build.dump(build.build(json.loads(build.LAYOUT.read_text(encoding="utf-8"))))
-        self.assertEqual(build.OUT.read_text(encoding="utf-8"), built)
+class ClientTest(unittest.TestCase):
+    def test_ground_paints_roads_sand_and_water(self):
+        painted = layout(ground=[{"kind": "sand", "rect": [0, 2, 12, 2]}])
+        rows = build.ground_rows(painted)
+        self.assertEqual(rows[0], "............")
+        self.assertEqual(rows[2], "NNNNNNN~~~~N")
+        self.assertEqual(rows[3], "DDDDDDD~~~~N")  # the road lies over the sand, the water goes on under the deck
+        with self.assertRaisesRegex(ValueError, "unknown ground kinds"):
+            build.ground_rows(layout(ground=[{"kind": "lava", "rect": [0, 0, 1, 1]}]))
+
+    def test_planks_are_whole_rects(self):
+        self.assertEqual(build.plank_rects(layout()), [(7, 3, 2, 1)])
+        with self.assertRaisesRegex(ValueError, "must be a rect"):
+            build.plank_rects(layout(decks=[{"line": [[0, 0], [1, 1]], "width": 1}]))
+
+    def test_merged_rects_cover_exactly_the_tiles(self):
+        rows = ["##..~", "##..~", "#..~~", "....."]
+        covered = [(x, y) for rx, ry, w, h in build.merge_rects(rows, "#~") for y in range(ry, ry + h) for x in range(rx, rx + w)]
+        self.assertEqual(sorted(covered), sorted((x, y) for y, r in enumerate(rows) for x, c in enumerate(r) if c != "."))
+        self.assertEqual(build.merge_rects(["##", "##"], "#"), [(0, 0, 2, 2)])
+
+
+class GeneratedFilesTest(unittest.TestCase):
+    def test_generated_files_are_what_the_layout_builds(self):
+        """After editing layout-v1.json run build.py; never edit lake.json or the client's copies."""
+        for path, text in build.outputs(json.loads(build.LAYOUT.read_text(encoding="utf-8"))).items():
+            self.assertEqual(path.read_text(encoding="utf-8"), text, path.name)
 
 
 if __name__ == "__main__":
