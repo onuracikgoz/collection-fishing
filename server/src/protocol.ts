@@ -72,6 +72,9 @@ export const OpCode = {
   SEAT_SHOW: 68,
   LOOK_SET: 69,
   LOOK_SHOW: 70,
+  ENTER_DOOR: 71,
+  EXIT_DOOR: 72,
+  DOOR_RESULT: 73,
 } as const;
 
 export const ErrorCode = {
@@ -370,6 +373,24 @@ export interface TeleportMsg {
   y: number;
   /** Set when the move was refused: NOT_FRIEND, NOT_HERE, NO_SPOT, RATE_LIMITED, BUSY (GOTO_SPAWN in a trade). NOT_FRIEND is only GOTO_FRIEND. */
   reason?: string;
+  /** GOTO_FRIEND: the friend is inside a venue, so the player landed in front of this door. */
+  doorId?: string;
+}
+
+/** ENTER_DOOR and EXIT_DOOR (docs/protokol.md "Kapılar ve iç mekanlar"). */
+export interface DoorMsg {
+  doorId: string;
+}
+
+/** DOOR_RESULT, only to the asking player. interiorId '' = outdoors; when refused, x, y, dir are unchanged. */
+export interface DoorResultMsg {
+  doorId: string;
+  ok: boolean;
+  reason?: string;
+  interiorId: string;
+  x: number;
+  y: number;
+  dir: Dir;
 }
 
 export interface EmoteShowMsg {

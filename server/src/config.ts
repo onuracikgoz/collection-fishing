@@ -194,6 +194,24 @@ export const SEATS = {
   cooldownMs: 500, // Öneri
 };
 
+/** Doors (docs/protokol.md "Kapılar ve iç mekanlar"). */
+export const DOORS = {
+  maxDistance: 1.5, // Öneri
+  cooldownMs: 1000, // Öneri
+};
+
+/** Indoor venues by the map's interior id (docs/tasarim/21-harita-v1.md "Mekanlar"). Per server. */
+export const INTERIORS: { [interiorId: string]: { capacity: number } } = {
+  cafe: { capacity: 40 }, // all Öneri
+  bank: { capacity: 30 },
+  disco: { capacity: 60 },
+  museum: { capacity: 40 },
+  tailor: { capacity: 25 },
+  tackle_shop: { capacity: 25 },
+  workshop: { capacity: 25 },
+  cave: { capacity: 30 },
+};
+
 export const EMOTES = {
   list: ['wave', 'clap', 'dance', 'cheer', 'sit', 'laugh', 'show_fish'],
   cooldownMs: 2000, // (Öneri)
