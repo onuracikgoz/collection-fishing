@@ -731,7 +731,7 @@ Deneme birkaç kez üst üste "FAIL" verirse ya da önizleme kötüyse o kalem i
 
 ### İç mekan zeminleri (128×128, her yöne tekrar)
 
-**İlk deneme (01.12.2026, `zemin_kafe`):** Gemini "32 x 32" ızgarayı tutmadı, ~8 px'lik ince piksellerle (~128 sanat pikseli) çizdi. 32×32'ye küçültünce derzler ve damarlar kayboldu (3 renk kaldı). 128×128 ızgarada ölçülünce dikiş yok (sol-sağ 1.6, üst-alt sert değil), 3×3 dizilim düzgün; tekrar biraz göze çarpıyor ama zemin için kabul edilebilir. Bu yüzden zeminler 128×128 doku olarak istenir ve oyunda 4×4 karoya bölünür. Kaynak: `tools/pixel-art/ai-src/zemin/zemin_kafe.png`. Oyuna bağlamadan önce renk sayısı azaltılmalı (JPEG/yumuşatma artığı ~1100 renk).
+**İlk deneme (01.12.2026, `zemin_kafe`):** Gemini "32 x 32" ızgarayı tutmadı, ~8 px'lik ince piksellerle (~128 sanat pikseli) çizdi. 32×32'ye küçültünce derzler ve damarlar kayboldu (3 renk kaldı). 128×128 ızgarada ölçülünce dikiş yok (sol-sağ 1.6, üst-alt sert değil), 3×3 dizilim düzgün; tekrar biraz göze çarpıyor ama zemin için kabul edilebilir. Bu yüzden zeminler 128×128 doku olarak istenir ve oyunda 4×4 karoya bölünür. Kaynak: `tools/pixel-art/ai-src/zemin/zemin_kafe.png`. Renk sayısı azaltılmaz: ~1100 renk performansı etkilemez (GPU'da doku boyutu ve formatı belirler) ve 12-16 renge indirmek damarları ve derzleri siliyor (denendi 01.12.2026).
 
 #### `zemin_kafe`: Kafe ahşap zemini
 
