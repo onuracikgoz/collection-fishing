@@ -45,7 +45,7 @@ Hedef Club Penguin ve Sanalika gibi, oyuncuların balık tutmasa da vakit geçir
 
 **Yollar:** Kasabada taş döşeme, çevrede toprak yol ve izbe köşelere giden patika. Yollar düz değil, kıvrımlı. Meydandan dört ana yol çıkar: kuzeye çarşı ve orman, batıya eğlence sokağı ve köy, güneye kafe ve plaj, doğuya liman. Göl kıyısında halka bir yol, sazlık ve kayalık koya patika iner.
 
-**Balık noktaları:** Büyük Göl (kıyı ve orta bant; derin bant platform çevresinde), Kalabalık İskele, Orman Göleti, dere (sadece kıyı bandı), Sazlık, Kayalık Koy ve Mağara Gölü (iç mekan). Su noktaları ve bantları `16-ilk-harita.md`'deki kurallarla çalışır; her su ayrı bir `waters` kaydıdır.
+**Balık noktaları:** Büyük Göl (kıyı, orta ve derin bant; bant karaya uzaklıktan hesaplanır, gölün geniş yerlerinde derine kıyıdan da atılabilir, karar 30.11.2026 Onur; platform derin suya en kolay erişim ve buluşma yeridir), Kalabalık İskele, Orman Göleti, dere (sadece kıyı bandı), Sazlık, Kayalık Koy ve Mağara Gölü (iç mekan). Su noktaları ve bantları `16-ilk-harita.md`'deki kurallarla çalışır; her su ayrı bir `waters` kaydıdır.
 
 ## Mekanlar (iç mekan)
 
