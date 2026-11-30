@@ -1,13 +1,15 @@
 // One server = one authoritative match on the shared map (docs/mimari.md).
 // Thin layer: every decision is made by the pure functions in rules/.
-import { ACCOUNT_DELETE, EMOTES, ENERGY, FRIENDS, MARKET, MODERATION, ROD, SEATS, SERVERS, SPAWN_TELEPORT, WATCH, WATER, WHISPER, WORLD, XP } from '../config';
-import { LAKE_MAP, LAKE_SEATS, MARKET_POINT } from '../data/lake-map';
+import { ACCOUNT_DELETE, DOORS, EMOTES, ENERGY, FRIENDS, INTERIORS, MARKET, MODERATION, ROD, SEATS, SERVERS, SPAWN_TELEPORT, WATCH, WATER, WHISPER, WORLD, XP } from '../config';
+import { LAKE, LAKE_MAP, LAKE_SEATS, MARKET_POINT } from '../data/lake-map';
+import { areaAt, Door, doorArrival, doorById, doorRefusal, friendDoor, Interior, OUTDOORS, parseDoor, returnSpot } from '../rules/interiors';
 import { parseSit, seatById, sitRefusal } from '../rules/seat';
 import { getContent, invalidateContent } from './content';
 import {
   BubbleMsg,
   CorrectionMsg,
   Dir,
+  DoorResultMsg,
   EmoteShowMsg,
   EmoteStatusShowMsg,
   OpCode,
@@ -28,7 +30,7 @@ import { levelOf } from '../rules/xp';
 import { canEmote, canWear, parseEmote, parseStatus } from '../rules/emote';
 import { areFriends } from './friends';
 import { applyMove, MoveState, newMoveState, parseMove } from '../rules/movement';
-import { SpatialGrid, updateVisibility } from '../rules/proximity';
+import { SpatialGrid, updateRoomVisibility, updateVisibility } from '../rules/proximity';
 import { buildWaterMap, WaterMap } from '../rules/water';
 import { BagSummary } from '../rules/bag';
 import { QuestState } from '../rules/quest';
@@ -92,6 +94,7 @@ interface Player {
   /** Seat (map `seats` id) the player sits on; cleared when they walk or teleport. */
   seat?: string;
   lastSitAt?: number;
+  lastDoorAt?: number;
   /** Status emote worn above the head; kept in storage. */
   status?: string;
   /** Non-free status emotes this player owns. */
@@ -127,6 +130,9 @@ export interface WorldState {
   /** Kept in state, not a global: Nakama makes globals read-only. */
   map: CollisionMap;
   water: WaterMap;
+  /** Indoor venues and doors of the map; where a player is comes from their position (rules/interiors.ts). */
+  interiors: Interior[];
+  doors: Door[];
   players: { [userId: string]: Player };
   /** Join metadata accepted in matchJoinAttempt, keyed by session. */
   pending: { [sessionId: string]: PendingJoin };
@@ -212,6 +218,8 @@ export function worldInit(
       serverName: def ? def.name : serverId,
       map,
       water: buildWaterMap(LAKE_MAP, WATER),
+      interiors: LAKE.interiors,
+      doors: LAKE.doors,
       players: {},
       pending: {},
       trades: {},
@@ -266,22 +274,30 @@ export function worldJoin(
     const old = state.players[presence.userId];
     let x = map.spawn.x;
     let y = map.spawn.y;
+    /** Set when the player starts in front of a door instead of where they were headed. */
+    let atDoor: Door | undefined;
     if (old) {
       // Same account from a new connection: keep its place, drop the old one.
       x = old.move.x;
       y = old.move.y;
       if (old.presence.sessionId !== presence.sessionId) dispatcher.matchKick([old.presence]);
     } else if (saved[presence.userId] && isWalkable(map, saved[presence.userId].x, saved[presence.userId].y)) {
-      x = saved[presence.userId].x;
-      y = saved[presence.userId].y;
+      const area = areaAt(state.interiors, saved[presence.userId].x, saved[presence.userId].y);
+      const back = returnSpot(state.doors, saved[presence.userId], area, occupantsOf(state, area, presence.userId), capacityOf(area));
+      x = back.x;
+      y = back.y;
+      atDoor = back.door;
     }
     // "Yanına git" from another server: land beside the friend if they are here.
     if (pending && pending.near && state.players[pending.near] && areFriends(nk, presence.userId, pending.near)) {
       const f = state.players[pending.near].move;
-      const spot = spotNear(map, f.x, f.y, FRIENDS.landRadius, FRIENDS.landMinDistance);
+      // Someone arriving from another server counts as outdoors: a friend indoors means the door.
+      const door = friendDoor(state.doors, OUTDOORS, areaAt(state.interiors, f.x, f.y));
+      const spot = door ? door.outside : spotNear(map, f.x, f.y, FRIENDS.landRadius, FRIENDS.landMinDistance);
       if (spot) {
         x = spot.x;
         y = spot.y;
+        atDoor = door || undefined;
       }
     }
 
@@ -309,7 +325,7 @@ export function worldJoin(
       presence,
       name: presence.username,
       characterId,
-      dir: old ? old.dir : 'down',
+      dir: atDoor ? atDoor.outside.dir : old ? old.dir : 'down',
       moving: false,
       move: newMoveState(x, y, now, moveCfg),
       visible: {},
@@ -443,7 +459,10 @@ function handleSay(
     }
   }
   if (p.mutedUntil > wall) return;
-  const to = grid.near(p.move.x, p.move.y, WORLD.chatRadius).map((q) => state.players[q.id].presence);
+  const area = areaAt(state.interiors, p.move.x, p.move.y);
+  const hearers =
+    area === OUTDOORS ? grid.near(p.move.x, p.move.y, WORLD.chatRadius).map((q) => q.id) : membersOf(state, area);
+  const to = hearers.map((id) => state.players[id].presence);
   const msg: BubbleMsg = { id: p.presence.userId, text: maskPersonal(text, WHISPER).text };
   send(dispatcher, OpCode.BUBBLE, msg, to);
 }
@@ -469,14 +488,17 @@ function handleGotoFriend(
   const friend = state.players[friendId];
   if (!friend) return refuse('NOT_HERE');
   if (!areFriends(nk, p.presence.userId, friendId)) return refuse('NOT_FRIEND');
-  const spot = spotNear(state.map, friend.move.x, friend.move.y, FRIENDS.landRadius, FRIENDS.landMinDistance);
+  const door = friendDoor(state.doors, areaAt(state.interiors, p.move.x, p.move.y), areaAt(state.interiors, friend.move.x, friend.move.y));
+  const spot = door ? door.outside : spotNear(state.map, friend.move.x, friend.move.y, FRIENDS.landRadius, FRIENDS.landMinDistance);
   if (!spot) return refuse('NO_SPOT');
   cancelFishing(fishing, p);
   standUp(dispatcher, state, p);
   p.move = newMoveState(spot.x, spot.y, now, moveCfg);
+  if (door) p.dir = door.outside.dir;
   p.moving = false;
   p.dirty = true;
   const msg: TeleportMsg = { x: spot.x, y: spot.y };
+  if (door) msg.doorId = door.id;
   send(dispatcher, OpCode.TELEPORT, msg, [p.presence]);
 }
 
@@ -523,6 +545,69 @@ function handleGotoSpawn(dispatcher: nkruntime.MatchDispatcher, fishing: Fishing
   p.dirty = true;
   const msg: TeleportMsg = { x: spot.x, y: spot.y };
   send(dispatcher, OpCode.TELEPORT, msg, [p.presence]);
+}
+
+/** Players of this server standing in an area. */
+function membersOf(state: WorldState, area: string): string[] {
+  return Object.keys(state.players).filter((id) => areaAt(state.interiors, state.players[id].move.x, state.players[id].move.y) === area);
+}
+
+function occupantsOf(state: WorldState, area: string, exceptUserId: string): number {
+  return area === OUTDOORS ? 0 : membersOf(state, area).filter((id) => id !== exceptUserId).length;
+}
+
+function capacityOf(interiorId: string): number {
+  return Object.prototype.hasOwnProperty.call(INTERIORS, interiorId) ? INTERIORS[interiorId].capacity : 0;
+}
+
+/**
+ * ENTER_DOOR / EXIT_DOOR: moves the player to the other side. Those around learn it
+ * from this tick's PLAYER_LEAVE / PLAYER_ENTER; there is no door broadcast.
+ */
+function handleDoor(
+  dispatcher: nkruntime.MatchDispatcher,
+  fishing: FishingContext,
+  state: WorldState,
+  p: Player,
+  entering: boolean,
+  body: unknown,
+  now: number,
+): void {
+  const doorId = parseDoor(body);
+  if (doorId === undefined) return;
+  const door = doorById(state.doors, doorId);
+  const area = areaAt(state.interiors, p.move.x, p.move.y);
+  const reason = doorRefusal(
+    {
+      door,
+      entering,
+      x: p.move.x,
+      y: p.move.y,
+      area,
+      busy: !!p.tradeId,
+      lastAt: p.lastDoorAt,
+      now,
+      occupants: door ? occupantsOf(state, door.interiorId, p.presence.userId) : 0,
+      capacity: door ? capacityOf(door.interiorId) : 0,
+    },
+    DOORS,
+  );
+  if (reason !== 'RATE_LIMITED') p.lastDoorAt = now;
+  if (reason || !door) {
+    const no: DoorResultMsg = { doorId, ok: false, reason: reason || 'NOT_FOUND', interiorId: area, x: p.move.x, y: p.move.y, dir: p.dir };
+    send(dispatcher, OpCode.DOOR_RESULT, no, [p.presence]);
+    return;
+  }
+  const to = doorArrival(door, entering);
+  // Both tell the people who saw the player before the move.
+  cancelFishing(fishing, p);
+  standUp(dispatcher, state, p);
+  p.move = newMoveState(to.x, to.y, now, moveCfg);
+  p.dir = to.dir;
+  p.moving = false;
+  p.dirty = true;
+  const msg: DoorResultMsg = { doorId, ok: true, interiorId: entering ? door.interiorId : OUTDOORS, x: to.x, y: to.y, dir: to.dir };
+  send(dispatcher, OpCode.DOOR_RESULT, msg, [p.presence]);
 }
 
 /** The player and everyone who sees them. */
@@ -636,8 +721,9 @@ const TRADE_OPS: { [op: number]: true } = {
   [OpCode.TRADE_CONFIRM]: true,
 };
 
+/** Outdoor players only: venues see and hear by membership, not by distance. */
 function buildGrid(state: WorldState): SpatialGrid {
-  const points = Object.keys(state.players).map((id) => ({ id, x: state.players[id].move.x, y: state.players[id].move.y }));
+  const points = membersOf(state, OUTDOORS).map((id) => ({ id, x: state.players[id].move.x, y: state.players[id].move.y }));
   return new SpatialGrid(WORLD.viewLeaveRadius, points);
 }
 
@@ -713,6 +799,8 @@ export function worldLoop(
       handleBoardGoto(dispatcher, fishing, state, p, body, now);
     } else if (m.opCode === OpCode.GOTO_SPAWN) {
       handleGotoSpawn(dispatcher, fishing, state, p, now);
+    } else if (m.opCode === OpCode.ENTER_DOOR || m.opCode === OpCode.EXIT_DOOR) {
+      handleDoor(dispatcher, fishing, state, p, m.opCode === OpCode.ENTER_DOOR, body, now);
     } else if (m.opCode === OpCode.SIT) {
       handleSit(dispatcher, fishing, state, p, body, now);
     } else if (m.opCode === OpCode.EMOTE) {
@@ -764,9 +852,16 @@ export function worldLoop(
   const grid = buildGrid(state);
   for (const s of says) handleSay(nk, dispatcher, state, grid, s.p, s.body, now);
 
+  const rooms: { [interiorId: string]: string[] } = {};
+  for (const i of state.interiors) rooms[i.id] = membersOf(state, i.id);
+
   for (const id in state.players) {
     const p = state.players[id];
-    const change = updateVisibility({ id, x: p.move.x, y: p.move.y }, p.visible, grid, WORLD.viewRadius, WORLD.viewLeaveRadius);
+    const area = areaAt(state.interiors, p.move.x, p.move.y);
+    const change =
+      area === OUTDOORS
+        ? updateVisibility({ id, x: p.move.x, y: p.move.y }, p.visible, grid, WORLD.viewRadius, WORLD.viewLeaveRadius)
+        : updateRoomVisibility(id, p.visible, rooms[area]);
     p.visible = change.visible;
     for (const otherId of change.entered) {
       const o = state.players[otherId];

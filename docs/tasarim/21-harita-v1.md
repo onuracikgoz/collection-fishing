@@ -43,7 +43,7 @@ Hedef Club Penguin ve Sanalika gibi, oyuncuların balık tutmasa da vakit geçir
 
 **Yollar:** Kasabada taş döşeme, çevrede toprak yol ve izbe köşelere giden patika. Yollar düz değil, kıvrımlı. Meydandan dört ana yol çıkar: kuzeye çarşı ve orman, batıya eğlence sokağı ve köy, güneye kafe ve plaj, doğuya liman. Göl kıyısında halka bir yol, sazlık ve kayalık koya patika iner.
 
-**Balık noktaları:** Büyük Göl (kıyı ve orta bant; derin bant platform çevresinde), Kalabalık İskele, Orman Göleti, dere (sadece kıyı bandı), Sazlık, Kayalık Koy ve Mağara Gölü (iç mekan). Su noktaları ve bantları `16-ilk-harita.md`'deki kurallarla çalışır; her su ayrı bir `waters` kaydıdır.
+**Balık noktaları:** Büyük Göl (kıyı, orta ve derin bant; bant karaya uzaklıktan hesaplanır, gölün geniş yerlerinde derine kıyıdan da atılabilir, karar 30.11.2026 Onur; platform derin suya en kolay erişim ve buluşma yeridir), Kalabalık İskele, Orman Göleti, dere (sadece kıyı bandı), Sazlık, Kayalık Koy ve Mağara Gölü (iç mekan). Su noktaları ve bantları `16-ilk-harita.md`'deki kurallarla çalışır; her su ayrı bir `waters` kaydıdır.
 
 ## Mekanlar (iç mekan)
 
@@ -67,10 +67,12 @@ Hedef Club Penguin ve Sanalika gibi, oyuncuların balık tutmasa da vakit geçir
 
 - **Aynı match, ayrı bölge.** Her sunucu yine tek bir match'tir. İç mekanlar aynı harita dosyasında, dış haritanın dışında ayrı alanlar olarak durur (ör. x ≥ 200 şeridi). Böylece çarpışma, hız sınırı ve yakınlık sistemi olduğu gibi çalışır. Mekandakiler dışarıdakileri görmez, çünkü uzaktırlar.
 - **Kapı.** Harita dosyasında her kapının dışarıdaki noktası ve içerideki karşılığı tanımlıdır. Oyuncu kapıya yürüyüp girme niyeti gönderir; sunucu kapıya uzaklığını (≤ 1.5 tile, Öneri) ve kapasiteyi kontrol eder, oyuncuyu içeriye taşır ve yakınındakilere bildirir. Çıkış da aynı şekilde çalışır.
+- **Çıkış ve dönüş (karar 30.11.2026).** Mekanın içinde oyundan çıkan, sonraki girişte yer varsa içeride, doluysa kapının önünde başlar. Dolu mekanda hareketsiz duran dışarı alınmaz.
+- **Kapıdan geçiş (karar 30.11.2026).** Dışarıdakiler için client, kapının yanında kaybolan ya da beliren oyuncuda kapı animasyonu ve sesi oynatır.
 - **Sohbet.** İç mekanda yakınlık yarıçapı mekanın tamamını kaplar (küçük mekanlarda herkes herkesi duyar).
 - **Ortam.** Işık rengi, müzik ve zemin client tarafındadır, mekan kimliğinden seçilir. Sunucu sadece oyuncunun hangi mekanda olduğunu bilir.
-- **Arkadaşın yanına ışınlanma:** Arkadaş bir mekandaysa ışınlanma mekanın kapısının önüne indirir, içeri girmek oyuncunun kararıdır (Öneri).
-- Bunlar için yeni mesajlar gerekir. **Sözleşme önce:** önce `docs/protokol/dunya.md` ve `docs/protokol.md` op code dizini yazılır, sonra sunucu ve client.
+- **Arkadaşın yanına ışınlanma:** Arkadaş bir mekandaysa ışınlanma mekanın kapısının önüne indirir, içeri girmek oyuncunun kararıdır (Öneri). Zaten aynı mekandaysan arkadaşın yanına gidersin (karar 30.11.2026).
+- Mesajlar ve harita dosyası alanları: `docs/protokol/dunya.md`, "Kapılar ve iç mekanlar" ve "Harita dosyası". Sunucu ve client buna göre yazılır.
 
 ## Sıra
 
