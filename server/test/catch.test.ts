@@ -137,13 +137,15 @@ describe('rollFloat', () => {
   it('keeps the value inside its condition and follows the weights', () => {
     const random = seededRandom(4);
     let pristine = 0;
+    let outside = 0;
+    // Only count in the loop: 100 000 expect() calls made this time out under load.
     for (let i = 0; i < 50000; i++) {
       const f = rollFloat(FLOAT_TABLE, random);
       const band = FLOAT_TABLE.filter((b) => b.condition === f.condition)[0];
-      expect(f.value).toBeGreaterThanOrEqual(band.min);
-      expect(f.value).toBeLessThan(band.max);
+      if (!(f.value >= band.min && f.value < band.max)) outside++;
       if (f.condition === 'pristine') pristine++;
     }
+    expect(outside).toBe(0);
     expect(pristine / 50000).toBeCloseTo(0.02, 2);
   });
 });
