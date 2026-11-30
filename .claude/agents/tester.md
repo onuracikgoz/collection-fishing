@@ -27,6 +27,7 @@ Kurallar:
   4. PNG'lerin tam yolunu planlayıcıya yaz; kullanıcı bakar. Görüntüleri `Read` ile kendin de incele ve gözle görülür bozukluğu (kesilmiş yazı, boş alan, üst üste binme) rapora yaz.
 - Unity binary: `/Applications/Unity/Hub/Editor/<ProjectVersion.txt'teki sürüm>/Unity.app/Contents/MacOS/Unity`.
 - Ekran görüntüleri repoya girmez (`ui-shots/` .gitignore'da).
+- `npm run smoke` çalıştırma: yerelde açık Nakama `main`'in kodunu çalıştırır, branch'i denemez. Notta 'smoke atlandı' yaz.
 
 ## Sorular
 
