@@ -6,7 +6,7 @@ Durum: **taslak v1.0** (28.11.2026). Yön kararları Onur'un: harita büyük ola
 
 ![Harita v1 planı](../gorsel/harita-v1-plan.png)
 
-Dış harita verisi hazır: `content/maps/layout-v1.json` -> `lake.json` (`araclar/harita-editoru.md`); bugünkü görüntü `docs/gorsel/harita-v1-onizleme.png`. Client çizimi ve iç mekanlar henüz yok.
+Dış harita verisi hazır: `content/maps/layout-v1.json` -> `lake.json` (`araclar/harita-editoru.md`); bugünkü görüntü `docs/gorsel/harita-v1-onizleme.png`, oyundaki çizim `docs/gorsel/harita-v1-unity.png`. İç mekanlar henüz yok.
 
 ## Hedef: takılmalık bir yer
 

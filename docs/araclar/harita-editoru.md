@@ -10,12 +10,12 @@ Haritayı Unity'de sürükle-bırak ve fırçayla çizersin. Çizdiğin harita o
 |---|---|
 | Harita prefab'ı (çizdiğin şey) | `client/Assets/Resources/Map/Lake.prefab` |
 | Menü | `CollectionGame > Map` (`Assets/Editor/MapAuthoring.cs`) |
-| Oyunda gösterim | `MapView` prefab'ı yükler. Prefab yoksa eski kodla çizilen test haritası çıkar |
+| Oyunda gösterim | `MapView` prefab'ı yükler. Prefab yoksa (bugün yok) harita v1'i üretilen veriden kodla çizer (aşağıda "Harita v1 yerleşimi") |
 | Çarpışma (sunucu) | `server/src/data/lake-map.ts` (**Export yazar, elle düzenleme**) |
-| Çarpışma (client) | `client/Assets/Scripts/World/LakeMapData.cs` (**Export yazar**) |
+| Çarpışma (client) | `client/Assets/Scripts/World/LakeMapData.cs` (bugün `tools/mapgen/build.py` yazar; Export da yazar) |
 | Tile / işaretçi dosyaları | `client/Assets/Map/` |
 
-Harita **128 × 96 tile**. Unity'de koordinatlar: x sağa 0..127, y aşağıya doğru **-1..-96** (sunucudaki "satır 0 kuzey" = Unity'de y -1). Scene penceresinde sarı çerçeve haritanın sınırıdır.
+Harita **160 × 120 tile**. Unity'de koordinatlar: x sağa 0..159, y aşağıya doğru **-1..-120** (sunucudaki "satır 0 kuzey" = Unity'de y -1). Scene penceresinde sarı çerçeve haritanın sınırıdır.
 
 ## İlk kurulum
 
@@ -47,7 +47,7 @@ Hierarchy'de `Lake` altında katmanlar var. Tile Palette'te **Active Tilemap** o
 3. Sprite'ın pivot'u **Bottom** (ayak) olmalı: resmi seç > Sprite Editor > pivotu alta al. Çok parçalı sheet'te (ağaçlar, evler) önce `Slice > Automatic`.
 4. Nesnenin bastığı yeri `Blocked` ile kırmızıya boya, yoksa içinden yürünür.
 
-Gemini harita görselleri (değirmen, çeşme, banka, evler, ağaçlar, süsler; `tools/pixel-art/harita_assets.py`) şimdilik sadece kodla çizilen haritada çıkar (`MapView.MapArt`, ayak noktası alt orta). Prefab'a geçerken her birini `Objects` altına koy (pivot: x 0.5, y 0), `Map Object` ekle; `LakeMapData.Blocked`'daki satırlarını `Blocked` olarak boya.
+Gemini harita görselleri (değirmen, çeşme, banka, evler, ağaçlar, süsler; `tools/pixel-art/harita_assets.py`) şimdilik sadece kodla çizilen haritada çıkar (yerleri `layout-v1.json` `pieces`, ayak noktası alt orta). Prefab'a geçerken her birini `Objects` altına koy (pivot: x 0.5, y 0), `Map Object` ekle ve `LakeMapData.Blocked`'daki yerlerini `Blocked` olarak boya.
 
 Kısa yol: Project'te bir veya birkaç .png seç, `CollectionGame > Map > Slice Selected Textures (32x32)` ile sheet'i tile parçalarına böl.
 
@@ -61,21 +61,38 @@ Kısa yol: Project'te bir veya birkaç .png seç, `CollectionGame > Map > Slice 
 
 ## Harita v1 yerleşimi (`lake.json` üretilir)
 
-`content/maps/lake.json` elle düzenlenmez. Yerleşim `content/maps/layout-v1.json`'dadır; betik onu tile'lara çevirir:
+`content/maps/lake.json` ve client'ın iki dosyası elle düzenlenmez. Yerleşim `content/maps/layout-v1.json`'dadır; betik onu üretir:
+
+| Üretilen dosya | İçinde | Kim okur |
+|---|---|---|
+| `content/maps/lake.json` | Harita dosyası (`protokol/dunya.md`) | Sunucu |
+| `client/Assets/Scripts/World/LakeMapData.cs` | Boyut, spawn, su ve engel dikdörtgenleri | Client çarpışması, mini harita |
+| `client/Assets/Scripts/World/LakeMapDrawing.cs` | Zemin (tile başına bir karakter), güverteler, parçalar, sandalyeler | `MapView` |
 
 ```bash
-python3 tools/mapgen/build.py          # layout-v1.json -> lake.json
-python3 tools/mapgen/build.py --check  # lake.json güncel mi
-python3 tools/mapgen/test_build.py     # betiğin testi (lake.json güncelliği dahil)
+python3 tools/mapgen/build.py          # layout-v1.json -> üç dosya
+python3 tools/mapgen/build.py --check  # üçü de güncel mi
+python3 tools/mapgen/test_build.py     # betiğin testi (dosyaların güncelliği dahil)
 cd server && npm test                  # sunucunun harita kontrolü ve suların bantları
 ```
 
-> **Client henüz eski haritada (T15'e kadar).** `LakeMapData.cs` ve `MapView.cs` 128 × 96'lık eski haritayı tutuyor; yeni `lake.json` ile oyunda sunucu yürüyüşü sürekli geri çeker. Yukarıdaki Unity **Export**'unu da bu arada çalıştırma (`server/src/data/lake-map.ts`'in üstüne yazar).
+> **Unity'deki Export'u çalıştırma.** Yukarıdaki `CollectionGame > Map > Export` prefab akışı içindir: `server/src/data/lake-map.ts`'i (bugün `lake.json`'u okuyan dosya) ve `LakeMapData.cs`'i prefab'dan yeniden yazar.
+
+**Zemin nasıl çizilir:** `tools/pixel-art/ground.py` karoları; köşe tabanlı yumuşak geçişler. Her suyun çevresinde dar bir kum şeridi olur (şeridin suya bakan yarısı yürünmez tile'ın içindedir). Toprak-taş ve toprak-kum için geçiş karosu yok: yolun yanında kum çime, taş yolun yanında toprak taşa döner, bu yüzden o birleşimlerde kenar düzdür.
+
+**Görüntü (Unity, Play'e girmeden):** `CollectionGame > Map > Capture Shots` ya da proje kopyasında batchmode ile (`-nographics` olmadan):
+
+```bash
+Unity -batchmode -quit -projectPath <kopya> -executeMethod CollectionGame.EditorTools.MapShot.Capture -mapShotOut <klasör>
+```
+
+Bütün haritayı, yakın kesitleri ve yürünemeyen tile'ları kırmızı gösteren iki görüntüyü yazar (varsayılan klasör `ui-shots/map`). NPC'ler ve oyuncular görüntüde yoktur. Bugünkü hali: `docs/gorsel/harita-v1-unity.png`.
 
 | Alan | Ne |
 |---|---|
 | `water_shapes` | Suyun biçimi: `ellipse [cx, cy, rx, ry]`, `rect [x, y, w, h]`, `polygon [[x, y]...]` ya da `line` + `width` (dere). Merkezi biçimin içinde olan tile sudur |
-| `decks` | Suyun üstünde yürünen yerler: iskele, platform, köprü (aynı biçimler) |
+| `decks` | Suyun üstünde yürünen yerler: iskele, platform, köprü. Sadece `rect`: client tahtaları dikdörtgenin tamamına döşer |
+| `ground` | Sadece çizim: `sand` alanı (plaj); `roads` ile aynı biçimler |
 | `waters` | İsimli su dikdörtgenleri, `lake.json`'a aynen geçer. Çakışırsa **ilk yazılan** kazanır; bu yüzden gölün içindeki `iskele` ve `derin_platform` üstte, `buyuk_gol` sonda |
 | `pieces` | Yerleşen görseller: `art`, ayak noktası `x`, `y` ve isteğe bağlı `block [[dx, dy, w, h]]` (ayağa göre, tam tile'a denk gelmeli). Binayı taşıyınca engeli de taşınır |
 | `blocked` | Görsele bağlı olmayan engel dikdörtgenleri |
@@ -104,13 +121,12 @@ python3 tools/mapgen/test_preview.py            # aracın testi
 | `--scale <n>` | Tile başına piksel (varsayılan 12) |
 | `--regions <dosya>` | Bölge etiketleri (varsayılan `tools/mapgen/regions.json`) |
 | `--layout <dosya>` | Yol, köprü ve parçaların okunacağı yerleşim (varsayılan `content/maps/layout-v1.json`) |
-| `--no-code` | C# kaynaklarını hiç okumaz; yerleşimi uymayan harita yalnız kendi verisiyle çizilir |
 
 Neyin nereden geldiği:
 
 - **`lake.json`:** su, engel, spawn, noktalar, oturma yerleri ve isimli su çerçeveleri.
-- **`layout-v1.json`:** yollar, iskele ve köprüler, yerleşik parçalar. Yerleşimin `id`, `width`, `height` değeri haritayla uyuşmalı. Parçanın çerçevesi görselinin boyutudur (alt orta = ayak noktası, 32 px = 1 tile), engel değildir. Parça adları üst üste binmesin diye kaydırılır, kayan ad ayak noktasına ince çizgiyle bağlanır.
-- **C# kaynakları (yedek):** yerleşim haritaya uymuyorsa (eski harita) yollar ve parçalar `MapView.cs`'ten, iskele `LakeMap.cs`'ten regex ile okunur.
+- **`layout-v1.json`:** yollar, kum, iskele ve köprüler, yerleşik parçalar. Yerleşimin `id`, `width`, `height` değeri haritayla uyuşmalı. Parçanın çerçevesi görselinin boyutudur (alt orta = ayak noktası, 32 px = 1 tile), engel değildir. Parça adları üst üste binmesin diye kaydırılır, kayan ad ayak noktasına ince çizgiyle bağlanır.
+- Yerleşim haritaya uymuyorsa (başka boyutta harita) yol, kum ve parçalar çizilmez.
 - **`regions.json`:** bölge adları (harita dosyasında bölge alanı yok). Dosyadaki `id`, `width`, `height` haritayla uyuşmazsa etiketler uyarıyla atlanır; haritayı değiştirince burayı da güncelle.
 
 ## Haritayı değiştirince güncellenecekler
@@ -119,6 +135,8 @@ Sunucu banka ve pazar yerini haritadaki `bank` ve `market` noktalarından okur. 
 
 - `server/test/` (`mapFile`, `map`, `water`, `fishing`, `social`, `catalog`, `energy-save`, `diamond`: iskele, göl ve banka koordinatları).
 - `server/scripts/smoke-test.mjs` (iskeleye, bankaya ve pazara yürüyüş yolları, atış noktaları).
-- `client/Assets/Scripts/Dev/Autopilot.cs` (iskele ucu).
+- `client/Assets/Scripts/Dev/Autopilot.cs` (iskele, banka ve kafe yürüyüş yolları).
+- `client/Assets/Resources/Npcs.json` (NPC yerleri).
+- `client/Assets/Scripts/World/LakeMap.cs` `Fountain` (prefab oluşturucu kullanır).
 - `tools/mapgen/regions.json` (önizlemedeki bölge adları).
 - `docs/tasarim/21-harita-v1.md`.
