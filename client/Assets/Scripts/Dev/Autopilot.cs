@@ -44,9 +44,9 @@ namespace CollectionGame.Dev
 
         public static bool Enabled => Arg("-cgUser") != null;
 
-        // Pier end and a spot next to it (docs/tasarim/16-ilk-harita.md, LakeMap.Pier).
-        static readonly Vector2[] FisherPath = { new Vector2(70f, 50.5f), new Vector2(70f, 48f), new Vector2(85.5f, 48f) };
-        static readonly Vector2[] WalkerPath = { new Vector2(70f, 50.5f), new Vector2(70f, 48.5f), new Vector2(82f, 48.5f) };
+        // From the spawn, east of the fountain, to the end of the busy pier and a spot next to it (map v1).
+        static readonly Vector2[] FisherPath = { new Vector2(88.5f, 60.5f), new Vector2(88.5f, 57f), new Vector2(107.5f, 57f) };
+        static readonly Vector2[] WalkerPath = { new Vector2(88.5f, 60.5f), new Vector2(88.5f, 57.5f), new Vector2(104f, 57.5f) };
 
         WorldController world;
 
@@ -153,7 +153,7 @@ namespace CollectionGame.Dev
                 Log($"no seat {seatId}");
                 yield break;
             }
-            foreach (var p in new[] { new Vector2(64.5f, 58.5f), new Vector2(64.5f, 71.5f), new Vector2(seat.Feet.x, 71.5f), seat.Feet + (seat.Row == 3 ? new Vector2(-0.9f, 0f) : seat.Row == 1 ? new Vector2(0.9f, 0f) : seat.Row == 0 ? new Vector2(0f, 0.9f) : new Vector2(0f, -0.9f)) })
+            foreach (var p in new[] { new Vector2(80.5f, 74.5f), new Vector2(seat.Feet.x, 74.5f), seat.Feet + (seat.Row == 3 ? new Vector2(-0.9f, 0f) : seat.Row == 1 ? new Vector2(0.9f, 0f) : seat.Row == 0 ? new Vector2(0f, 0.9f) : new Vector2(0f, -0.9f)) })
             {
                 world.WalkTo(p);
                 yield return new WaitForSeconds(0.2f);
@@ -425,8 +425,16 @@ namespace CollectionGame.Dev
             eco.Open = false;
 
             var bank = eco.Prices?.Catalog.stash;
-            var target = bank != null && bank.range > 0 ? new Vector2(bank.x, bank.y - 1f) : new Vector2(30.5f, 77.5f);
-            foreach (var p in new[] { new Vector2(world.MyPosition.x, 50.5f), new Vector2(target.x, 50.5f), target })
+            var target = bank != null && bank.range > 0 ? new Vector2(bank.x, bank.y - 1f) : new Vector2(43.5f, 89.5f);
+            // From the pier: back to the plaza, south down the middle road, then west along the village road.
+            var route = new System.Collections.Generic.List<Vector2>();
+            if (world.MyPosition.x > 88.5f)
+            {
+                route.Add(new Vector2(88.5f, world.MyPosition.y));
+                route.Add(new Vector2(88.5f, 60.5f));
+            }
+            route.AddRange(new[] { new Vector2(80.5f, 60.5f), new Vector2(80.5f, 91.5f), new Vector2(target.x, 91.5f), target });
+            foreach (var p in route)
             {
                 world.WalkTo(p);
                 yield return new WaitForSeconds(0.2f);
