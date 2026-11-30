@@ -7,6 +7,7 @@ import { planRepair, rodView } from '../rules/rod';
 import { baitConfig, currentContent } from './content';
 import { Fisher } from './fishing';
 import { readWallet, rodWrite, stacksWrite } from './playerData';
+import { Placed, awayFrom } from './service';
 
 export type ShopAction = 'repair' | 'buy_bait';
 
@@ -18,13 +19,16 @@ export function handleShop(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger,
   dispatcher: nkruntime.MatchDispatcher,
-  f: Fisher,
+  f: Fisher & Placed,
   action: ShopAction,
   body: unknown,
 ): void {
   const userId = f.presence.userId;
   const coin = readWallet(nk, userId).coin;
   const fail = (reason: string) => reply(dispatcher, f, { action, ok: false, reason, coin });
+
+  const away = awayFrom('shop', f.move);
+  if (away) return fail(away);
 
   let write: nkruntime.StorageWriteRequest;
   let cost: number;

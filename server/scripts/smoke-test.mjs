@@ -58,6 +58,16 @@ async function player(name, deviceId = `smoke-${name}-${run}`) {
   return p;
 }
 
+// NPC jobs only work next to their NPC (docs/protokol/ekonomi.md): these are the map's points.
+const SHOP = { x: 208, y: 84.5 };
+const CRAFTSMAN = { x: 92.5, y: 66.5 };
+/** Moves a player with the developer RPC (local servers run with DEV_TOOLS) and keeps `at` in step. */
+async function teleport(p, to, at) {
+  await client.rpc(p.session, 'dev_live', { action: 'teleport', x: to.x, y: to.y });
+  if (at) Object.assign(at, { x: to.x, y: to.y });
+  await sleep(300);
+}
+
 const listServers = async (session) => (await client.rpc(session, 'list_servers', {})).payload;
 
 // Login rules
@@ -296,6 +306,9 @@ const restItems = rest.flatMap((l) => l.items || []);
 const restStacks = rest.flatMap((l) => l.stacks || []);
 const expectDust = previewDust(lines[0].items || [], lines[0].stacks || []);
 const expectCoin = previewSell(restItems, restStacks);
+check((await economy(OP.SALVAGE, lines[0]))?.reason === 'NOT_AT_SHOP', 'selling and salvaging need the tackle shop');
+const pierSpot = { ...pos };
+await teleport(c, SHOP, pos);
 const salvaged = await economy(OP.SALVAGE, lines[0]);
 check(salvaged?.ok && salvaged.dust === salvaged.gained && salvaged.gained > 0 && salvaged.coin === 0, 'SALVAGE turns a bag line into dust');
 check(salvaged?.gained === expectDust, 'get_catalog predicts the salvage dust exactly');
@@ -311,6 +324,7 @@ check(emptied.items.length === 0 && emptied.stacks.every((x) => isRecipe(x.defId
 check((await economy(OP.SELL, { items: lines[0].items || ['gone'] }))?.reason === 'NOT_OWNED', 'selling the same thing twice is refused');
 if (first) check((await economy(OP.SELL, { items: [first.item.instanceId] }))?.reason === 'NOT_OWNED', 'a book slot item cannot be sold');
 check((await economy(OP.SALVAGE, { stacks: [{ defId: 'lake.junk.boot', count: 0 }] }))?.reason === 'BAD_REQUEST', 'a bad request is refused');
+await teleport(c, pierSpot, pos);
 
 // Fake REEL_DONE without a reel game is ignored
 c.clear();
@@ -347,6 +361,8 @@ async function craftOp(op, body) {
   return d.take(OP.CRAFT_RESULT)[0];
 }
 const ids = [1, 2, 3].map((n) => carp(n, 0).instanceId);
+check((await craftOp(OP.MERGE, { items: ids }))?.reason === 'NOT_AT_CRAFTSMAN', 'merge and craft need the craftsman');
+await teleport(d, CRAFTSMAN);
 check((await craftOp(OP.MERGE, { items: [ids[0], ids[1], 'nope'] }))?.reason === 'NOT_OWNED', 'MERGE with an item not owned is refused');
 const merged = await craftOp(OP.MERGE, { items: ids });
 check(cat.tiers.find((t) => t.tier === 'common').merge === 10 && cat.mergeCount === 3, 'get_catalog lists the merge cost the server charges');
@@ -407,10 +423,14 @@ const eEnd = async () => {
 };
 for (const to of [{ x: 88.5, y: 60.5 }, { x: 88.5, y: 56.5 }, { x: 107.5, y: 56.5 }]) await walkE(to);
 
+const pierEnd = { ...epos };
+check((await eOp(OP.BUY_BAIT, { defId: 'bait.shiny', count: 3 }, OP.SHOP_RESULT))?.reason === 'NOT_AT_SHOP', 'bait is sold only at the tackle shop');
+await teleport(e, SHOP, epos);
 const bought = await eOp(OP.BUY_BAIT, { defId: 'bait.shiny', count: 3 }, OP.SHOP_RESULT);
 check(bought?.ok && bought.spent === 15 && bought.coin === 2985 && bought.stack?.count === 3, 'BUY_BAIT puts 3 Parlak yem in the bag for 15 Coin');
 check(cat.baits.find((x) => x.defId === 'bait.shiny')?.price * 3 === bought.spent, 'get_catalog lists the bait price the server charged');
 check((await eOp(OP.BUY_BAIT, { defId: 'bait.gold', count: 1 }, OP.SHOP_RESULT))?.reason === 'BAD_REQUEST', 'unknown bait cannot be bought');
+await teleport(e, pierEnd, epos);
 e.clear();
 e.send(OP.CAST, { x: 105.5, y: 60.5, bait: 'bait.crystal' });
 check((await eEnd())?.reason === 'NO_BAIT', 'cast with bait not in the bag is refused (NO_BAIT)');
@@ -424,10 +444,12 @@ check(brokenCast?.state === 'cast' && brokenCast.energy === we.energy, 'a broken
 e.send(OP.CANCEL, {});
 await eEnd();
 
+await teleport(e, SHOP, epos);
 const repaired = await eOp(OP.REPAIR_ROD, {}, OP.SHOP_RESULT);
 check(repaired?.ok && repaired.spent === 100 && repaired.coin === 2885 && repaired.rod?.durability === 200, 'REPAIR_ROD fixes the whole rod for 100 Coin');
 check(cat.rodLevels.find((l) => l.level === 1)?.fullRepair === repaired.spent, 'get_catalog lists the repair cost the server charged');
 check((await eOp(OP.REPAIR_ROD, {}, OP.SHOP_RESULT))?.reason === 'NOT_NEEDED', 'repairing a whole rod is refused');
+await teleport(e, pierEnd, epos);
 
 const baited = await catchOne(e, { bait: 'bait.shiny' });
 const castMsg = e.lastBobbers.find((m) => m.state === 'cast');
@@ -436,8 +458,10 @@ check(baited?.outcome === 'caught' && baited.rod?.durability === 199, 'a catch w
 const eInv = (await client.rpc(e.session, 'get_inventory', {})).payload;
 check(eInv.rod?.durability === 199 && eInv.stacks.some((x) => x.defId === 'bait.shiny' && x.count === 2), 'get_inventory shows the rod and the bait left');
 
+await teleport(e, CRAFTSMAN, epos);
 const baitCraft = await eOp(OP.CRAFT, { recipeId: 'recipe.shiny_bait' }, OP.CRAFT_RESULT);
 check(baitCraft?.ok && baitCraft.stack?.defId === 'bait.shiny' && baitCraft.stack.count === 7 && !baitCraft.item && baitCraft.dust === 0, 'CRAFT of the bait recipe makes 5 Parlak yem');
+await teleport(e, pierEnd, epos);
 
 check((await eOp(OP.STASH_OPEN, {}, OP.STASH_RESULT))?.reason === 'NOT_AT_BANK', 'the stash does not open away from the bank');
 // The bank is a venue: walk to its door, go in, then to the counter.
@@ -458,7 +482,10 @@ const put = await eOp(OP.STASH_PUT, { items: [perch.instanceId], stacks: [{ defI
 check(put?.ok && put.stash.slotsUsed === 2 && put.stash.items[0]?.instanceId === perch.instanceId && put.stash.stacks[0]?.count === 3, 'STASH_PUT moves an item and a stack into the stash');
 const eInv2 = (await client.rpc(e.session, 'get_inventory', {})).payload;
 check(!eInv2.items.some((i) => i.instanceId === perch.instanceId) && !eInv2.stacks.some((x) => x.defId === 'lake.junk.shell'), 'stashed things leave the bag');
+const counter = { ...epos };
+await teleport(e, SHOP, epos);
 check((await eOp(OP.SELL, { items: [perch.instanceId] }, OP.ECONOMY_RESULT))?.reason === 'NOT_OWNED', 'a stashed item cannot be sold');
+await teleport(e, counter, epos);
 check((await eOp(OP.STASH_TAKE, { stacks: [{ defId: 'lake.junk.shell', count: 4 }] }, OP.STASH_RESULT))?.reason === 'NOT_ENOUGH', 'taking more than the stash has is refused');
 const took = await eOp(OP.STASH_TAKE, { items: [perch.instanceId] }, OP.STASH_RESULT);
 check(took?.ok && took.stash.items.length === 0 && took.stash.slotsUsed === 1, 'STASH_TAKE brings the item back');
@@ -565,7 +592,9 @@ check((await opOf(f, OP.QUEST_CLAIM, {}, OP.QUEST_CLAIM_RESULT))?.reason === 'NO
 // Item lock
 const locked = await opOf(f, OP.ITEM_LOCK, { instanceId: fCarp.instanceId, locked: true }, OP.ITEM_LOCK_RESULT);
 check(locked?.ok && locked.locked === true, 'ITEM_LOCK locks a bag item');
+await teleport(f, SHOP);
 check((await opOf(f, OP.SELL, { items: [fCarp.instanceId] }, OP.ECONOMY_RESULT))?.reason === 'LOCKED', 'a locked item cannot be sold');
+await teleport(f, wf.you);
 
 // Trade: both stand at the spawn.
 f.clear();

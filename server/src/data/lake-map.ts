@@ -5,7 +5,7 @@ import lakeFile from '../../../content/maps/lake.json';
 import { loadMapFile, MapFile, pointById } from '../rules/mapFile';
 
 /** Point ids the server code depends on; the map must have them. */
-export const REQUIRED_POINTS = ['bank', 'market'];
+export const REQUIRED_POINTS = ['bank', 'tackle_shop', 'craftsman', 'market'];
 
 export const LAKE = loadMapFile(lakeFile as MapFile, REQUIRED_POINTS);
 
