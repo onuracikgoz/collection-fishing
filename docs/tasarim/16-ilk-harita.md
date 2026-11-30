@@ -87,7 +87,7 @@ LPC Revised paketinden `client/Assets/Art/LPC/` altına eklendi (lisans: `conten
 | Çeşme | `Structure/Misc/Fountain A.png` |
 | Kafe (ve ileride banka) | `Structure/Structures/Paneled House A.png`, `Brick House A.png` |
 | Çit, tabela | `Structure/Fences/Plain Fence A.png`, `Structure/Signs/Sign Backgrounds A.png` |
-| Yel değirmeni, çeşme, binalar, ağaçlar, süsler (Gemini, 21.11.2026) | `Art/Custom/{Buildings,Plaza,Water,Nature,Props}/`, liste `15-gorsel-stil.md` "Harita seti". Yerleri ve engelleri artık `content/maps/layout-v1.json` `pieces` (harita v1, `21-harita-v1.md`) |
+| Yel değirmeni, çeşme, binalar, ağaçlar, süsler (Gemini, 21.11.2026) | `Art/Custom/{Buildings,Plaza,Water,Nature,Props}/`, liste `15-gorsel-stil.md` "Harita seti". Yerleri ve engelleri artık `content/maps/layout-v1.json` `pieces` (harita v1, `21-harita-v1.md`; depo ve dükkan artık binaların içinde) |
 | Sonraki fazlar için hazır | `Terrain/cliff_summer.png` (mağara, kayalık), `FX/WaterRipple.png`, `FX/Splash.png` |
 
 ## Görünüm önizlemesi

@@ -59,7 +59,7 @@ Kurallar: `docs/tasarim/10-sosyal.md` (sosyal alanlar), dinlenme bonusu `03-bali
 
 ## Kapılar ve iç mekanlar (28.11.2026)
 
-> Durum: sunucu yazıldı (`server/src/rules/interiors.ts`, `server/src/match/world.ts`); client ve harita verisi henüz yok, bugünkü haritada iç mekan yok.
+> Durum: sunucu yazıldı (`server/src/rules/interiors.ts`, `server/src/match/world.ts`) ve haritada üç mekan var (`cafe`, `bank`, `tackle_shop`); client henüz kapıdan geçemiyor.
 
 Kurallar: `docs/tasarim/21-harita-v1.md` (Mekanlar, İç mekanlar nasıl çalışır). Her sunucu yine tek match'tir. İç mekanlar aynı harita dosyasında dış alanın uzağında duran dikdörtgenlerdir; kapılar ve dikdörtgenler harita dosyasındadır (`outdoor`, `interiors`, `doors`, bkz. Harita dosyası).
 

@@ -15,7 +15,7 @@ Haritayı Unity'de sürükle-bırak ve fırçayla çizersin. Çizdiğin harita o
 | Çarpışma (client) | `client/Assets/Scripts/World/LakeMapData.cs` (bugün `tools/mapgen/build.py` yazar; Export da yazar) |
 | Tile / işaretçi dosyaları | `client/Assets/Map/` |
 
-Harita **160 × 120 tile**. Unity'de koordinatlar: x sağa 0..159, y aşağıya doğru **-1..-120** (sunucudaki "satır 0 kuzey" = Unity'de y -1). Scene penceresinde sarı çerçeve haritanın sınırıdır.
+Harita **224 × 120 tile**: dış alan 160 × 120, doğusundaki şeritte iç mekanlar. Unity'de koordinatlar: x sağa 0..223, y aşağıya doğru **-1..-120** (sunucudaki "satır 0 kuzey" = Unity'de y -1). Scene penceresinde sarı çerçeve haritanın sınırıdır.
 
 ## İlk kurulum
 
@@ -78,6 +78,8 @@ cd server && npm test                  # sunucunun harita kontrolü ve suların 
 
 > **Unity'deki Export'u çalıştırma.** Yukarıdaki `CollectionGame > Map > Export` prefab akışı içindir: `server/src/data/lake-map.ts`'i (bugün `lake.json`'u okuyan dosya) ve `LakeMapData.cs`'i prefab'dan yeniden yazar.
 
+**Odalar:** yeni oda eklerken alanlar arasında en az `viewLeaveRadius` + 1 (bugün 23) boş tile bırak ve `id`'yi `config.ts` `INTERIORS`'a ekle; ikisini sunucu açılırken ve `npm test`'te kontrol eder. `client/Assets/Resources/Npcs.json` elle düzenlenir; `test_build.py` her NPC'yle kendi alanından konuşulabildiğine ve bankacıyla konuşulan her yerden deponun açıldığına bakar. İç mekan görseli yok: client şimdilik odanın yalnız yürünen zeminini boyar.
+
 **Zemin nasıl çizilir:** `tools/pixel-art/ground.py` karoları; köşe tabanlı yumuşak geçişler. Her suyun çevresinde dar bir kum şeridi olur (şeridin suya bakan yarısı yürünmez tile'ın içindedir). Toprak-taş ve toprak-kum için geçiş karosu yok: yolun yanında kum çime, taş yolun yanında toprak taşa döner, bu yüzden o birleşimlerde kenar düzdür.
 
 **Görüntü (Unity, Play'e girmeden):** `CollectionGame > Map > Capture Shots` ya da proje kopyasında batchmode ile (`-nographics` olmadan):
@@ -96,10 +98,13 @@ Bütün haritayı, yakın kesitleri ve yürünemeyen tile'ları kırmızı göst
 | `waters` | İsimli su dikdörtgenleri, `lake.json`'a aynen geçer. Çakışırsa **ilk yazılan** kazanır; bu yüzden gölün içindeki `iskele` ve `derin_platform` üstte, `buyuk_gol` sonda |
 | `pieces` | Yerleşen görseller: `art`, ayak noktası `x`, `y` ve isteğe bağlı `block [[dx, dy, w, h]]` (ayağa göre, tam tile'a denk gelmeli). Binayı taşıyınca engeli de taşınır |
 | `blocked` | Görsele bağlı olmayan engel dikdörtgenleri |
+| `outdoor` | Dış alanın boyutu `{w, h}`; `(0, 0)`'dan başlar |
+| `interiors` | Odalar: `id`, `x`, `y`, `w`, `h` (`lake.json`'a bunlar geçer) ve betiğin okuduğu `back_wall` (arka duvarın kaç sıra olduğu), `entrance [dx, genişlik]` (ön duvardaki açıklık), `floor` (zemin türü), `blocked` (tezgah gibi mobilya, odaya göre). Yan duvarlar ve ön duvar birer tile'dır; alanların dışındaki her tile kendiliğinden engel olur |
+| `doors` | Kapı çiftleri, `lake.json`'a aynen geçer (`protokol/dunya.md`). `outside` noktası binanın engelsiz bırakılan kapı sütununun hemen önündedir; binayı taşırsan bunu da taşı |
 | `roads` | Sadece çizim (çarpışma değil): `stone`, `dirt`, `path`; `line` + `width` ya da `rect` |
 | `spawn`, `points`, `seats` | `lake.json`'a aynen geçer |
 
-Betik şu hatalarda durur: engel suyun, köprünün ya da başka bir engelin üstünde; `spawn`'dan yürünerek ulaşılamayan nokta ya da oturma yeri; ortası kesilen yol; isimsiz su; yürünebilen hiçbir yerden balık tutulamayan su.
+Betik şu hatalarda durur: engel suyun, köprünün ya da başka bir engelin üstünde; `spawn`'dan yürüyerek (kapılardan geçerek) ulaşılamayan nokta, oturma yeri ya da kapı noktası; dış alanla çakışan oda; odadan taşan mobilya; alanların dışında su; ortası kesilen yol; isimsiz su; yürünebilen hiçbir yerden balık tutulamayan su.
 
 Bantlar (kıyı / orta / derin) dosyada yoktur, sunucu karaya uzaklıktan hesaplar; bir suyun derin olup olmaması **genişliğine** bağlıdır. `server/test/mapFile.test.ts` her suyun bantlarını tasarıma göre kontrol eder.
 
