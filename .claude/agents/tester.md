@@ -24,7 +24,7 @@ Kurallar:
   1. Ana `client/` projesine dokunma, Unity açık olabilir. APFS kopyası al: `cp -cR <worktree>/client "$TMPDIR/client-test"` (Library için ana projedeki `client/Library`'yi de kopyala, yoksa ilk import yavaş olur).
   2. Derleme kontrolü: `Unity -batchmode -quit -projectPath "$TMPDIR/client-test" -logFile "$TMPDIR/unity.log"`; `error CS` satırlarına bak. Derlenmiyorsa KALDI.
   3. UI ekran görüntüsü: `-executeMethod CollectionGame.EditorTools.UiShots.Capture -shotOut <worktree>/ui-shots/<T#> -shotScale 2`. Gerçek oyun ekranı için Autopilot `-cgOpen bag,quests,market,board,settings` (`docs/araclar/ui-uygulama.md`).
-  4. PNG'lerin tam yolunu planlayıcıya yaz; kullanıcı bakar. Görüntüleri `Read` ile kendin de incele ve gözle görülür bozukluğu (kesilmiş yazı, boş alan, üst üste binme) rapora yaz.
+  4. PNG'leri kullanıcıya dashboard'da göster: `agent-miner show <klasör ya da png…> --title "T#: …" --task T#`, yolunu planlayıcıya da yaz. Görüntüleri `Read` ile kendin de incele ve gözle görülür bozukluğu (kesilmiş yazı, boş alan, üst üste binme) rapora yaz.
 - Unity binary: `/Applications/Unity/Hub/Editor/<ProjectVersion.txt'teki sürüm>/Unity.app/Contents/MacOS/Unity`.
 - Ekran görüntüleri repoya girmez (`ui-shots/` .gitignore'da).
 - `npm run smoke` çalıştırma: yerelde açık Nakama `main`'in kodunu çalıştırır, branch'i denemez. Notta 'smoke atlandı' yaz.

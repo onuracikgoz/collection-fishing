@@ -32,3 +32,5 @@ Kurallar:
 ## Sorular
 
 - Kullanıcıya doğrudan soru sorma. Belirsizlik varsa planlayıcıya sor (`agent-miner send planner "T# soru: …"`) ve cevabı bekle; kullanıcıya gidecek kararları planlayıcı iletir.
+
+- Görsel bir sonuç ürettiysen (ekran görüntüsü, önizleme PNG'si) kullanıcıya dashboard'da göster: `agent-miner show <png…> --title "T#: …" --task T#`.
