@@ -78,7 +78,7 @@ cd server && npm test                  # sunucunun harita kontrolü ve suların 
 
 > **Unity'deki Export'u çalıştırma.** Yukarıdaki `CollectionGame > Map > Export` prefab akışı içindir: `server/src/data/lake-map.ts`'i (bugün `lake.json`'u okuyan dosya) ve `LakeMapData.cs`'i prefab'dan yeniden yazar.
 
-**Odalar:** yeni oda eklerken alanlar arasında en az `viewLeaveRadius` + 1 (bugün 23) boş tile bırak ve `id`'yi `config.ts` `INTERIORS`'a ekle; ikisini sunucu açılırken ve `npm test`'te kontrol eder. `client/Assets/Resources/Npcs.json` elle düzenlenir; `test_build.py` her NPC'yle kendi alanından konuşulabildiğine ve bankacıyla konuşulan her yerden deponun açıldığına bakar. İç mekan görseli yok: client şimdilik odanın yalnız yürünen zeminini boyar.
+**Odalar:** yeni oda eklerken alanlar arasında en az `viewLeaveRadius` + 1 (bugün 23) boş tile bırak ve `id`'yi `config.ts` `INTERIORS`'a ekle; ikisini sunucu açılırken ve `npm test`'te kontrol eder. `client/Assets/Resources/Npcs.json` elle düzenlenir; `test_build.py` her NPC'yle kendi alanından konuşulabildiğine ve bankacıyla konuşulan her yerden deponun açıldığına bakar. İç mekan görseli yok: client odayı çarpışma verisinden kodla boyar (en üstteki tümü dolu sıralar arka duvar, dolu çerçeve yan ve ön duvar, ön duvardaki açıklık paspaslı giriş, içerideki diğer dolu tile'lar tezgah). Yeni bir mekan eklerken `client/Assets/Scripts/World/Venues.cs`'e görünümünü (renkler, ışık, müzik notaları, binanın çizili kapısının ölçüsü) ve dil dosyalarına `area.<id>` adını ekle; eklemezsen sade bir oda olarak çıkar ve `ClientChecks` adı eksik diye uyarır.
 
 **Zemin nasıl çizilir:** `tools/pixel-art/ground.py` karoları; köşe tabanlı yumuşak geçişler. Her suyun çevresinde dar bir kum şeridi olur (şeridin suya bakan yarısı yürünmez tile'ın içindedir). Toprak-taş ve toprak-kum için geçiş karosu yok: yolun yanında kum çime, taş yolun yanında toprak taşa döner, bu yüzden o birleşimlerde kenar düzdür.
 
@@ -88,7 +88,13 @@ cd server && npm test                  # sunucunun harita kontrolü ve suların 
 Unity -batchmode -quit -projectPath <kopya> -executeMethod CollectionGame.EditorTools.MapShot.Capture -mapShotOut <klasör>
 ```
 
-Bütün haritayı, yakın kesitleri ve yürünemeyen tile'ları kırmızı gösteren iki görüntüyü yazar (varsayılan klasör `ui-shots/map`). NPC'ler ve oyuncular görüntüde yoktur. Bugünkü hali: `docs/gorsel/harita-v1-unity.png`.
+Bütün haritayı, yakın kesitleri ve yürünemeyen tile'ları kırmızı gösteren görüntüleri yazar (varsayılan klasör `ui-shots/map`). Her mekan için de: NPC'leriyle oda (`map-room-<id>`), kapı noktaları işaretli ve kapı açık hali (`-doors`; mavi dış, sarı iç nokta), çarpışma (`-collision`) ve dışarıdaki kapı (`map-door-<kapı>`, animasyon binanın çizili kapısına oturuyor mu). Dış görüntülerde NPC ve oyuncu yoktur. Bugünkü hali: `docs/gorsel/harita-v1-unity.png`, kapılar ve odalar `docs/gorsel/harita-v1-mekanlar.png`.
+
+**Client kontrolleri:** kapı, alan, kamera sınırı ve kapıdan geçiş akışı sahnesiz mantıktır (`Areas.cs`, `DoorFlow.cs`). Değiştirince kopya projede çalıştır; hata varsa çıkış kodu 1:
+
+```bash
+Unity -batchmode -nographics -quit -projectPath <kopya> -executeMethod CollectionGame.EditorTools.ClientChecks.Run -logFile -
+```
 
 | Alan | Ne |
 |---|---|

@@ -6,7 +6,7 @@ Durum: **taslak v1.0** (28.11.2026). Yön kararları Onur'un: harita büyük ola
 
 ![Harita v1 planı](../gorsel/harita-v1-plan.png)
 
-Dış harita verisi hazır: `content/maps/layout-v1.json` -> `lake.json` (`araclar/harita-editoru.md`); bugünkü görüntü `docs/gorsel/harita-v1-onizleme.png`, oyundaki çizim `docs/gorsel/harita-v1-unity.png`. İlk üç iç mekan (Kafe, Banka, Balıkçı Dükkanı) haritada boş oda olarak var: duvar, tezgah engeli ve kapı; görselleri ve client'ta kapıdan geçiş henüz yok. Depo noktası Banka'nın içinde, Bankacı ve Balıkçı Tüccar tezgahın arkasında.
+Dış harita verisi hazır: `content/maps/layout-v1.json` -> `lake.json` (`araclar/harita-editoru.md`); bugünkü görüntü `docs/gorsel/harita-v1-onizleme.png`, oyundaki çizim `docs/gorsel/harita-v1-unity.png`. İlk üç iç mekan (Kafe, Banka, Balıkçı Dükkanı) haritada boş oda olarak var: duvar, tezgah engeli ve kapı; görselleri henüz yok. Client'ta kapıdan geçiş var: kapının yanında E, kısa kararma, mekana göre zemin / duvar / ışık ve yer tutucu müzik, başkaları girip çıkarken kapı animasyonu ve sesi (hepsi kodla üretilen yer tutucu). Depo noktası Banka'nın içinde, Bankacı ve Balıkçı Tüccar tezgahın arkasında.
 
 ## Hedef: takılmalık bir yer
 
