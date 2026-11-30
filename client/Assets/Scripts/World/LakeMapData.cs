@@ -5,7 +5,7 @@ namespace CollectionGame.World
 {
     public static partial class LakeMap
     {
-        public const int Width = 160;
+        public const int Width = 224;
         public const int Height = 120;
         public static readonly Vector2 Spawn = new Vector2(80.5f, 60.5f);
 
@@ -106,7 +106,11 @@ namespace CollectionGame.World
         /// <summary>Everything nobody can stand on: the water above and the other blocked tiles.</summary>
         public static readonly RectInt[] Blocked =
         {
+            new RectInt(160, 0, 64, 3),
+            new RectInt(160, 3, 41, 12),
+            new RectInt(221, 3, 3, 12),
             new RectInt(67, 4, 1, 1),
+            new RectInt(203, 4, 7, 1),
             new RectInt(47, 5, 1, 1),
             new RectInt(93, 5, 1, 1),
             new RectInt(56, 6, 1, 1),
@@ -127,8 +131,11 @@ namespace CollectionGame.World
             new RectInt(43, 14, 1, 1),
             new RectInt(13, 15, 6, 3),
             new RectInt(58, 15, 15, 1),
+            new RectInt(160, 15, 50, 1),
+            new RectInt(212, 15, 12, 1),
             new RectInt(58, 16, 16, 2),
             new RectInt(144, 16, 2, 1),
+            new RectInt(160, 16, 64, 27),
             new RectInt(89, 17, 1, 1),
             new RectInt(60, 18, 9, 1),
             new RectInt(72, 18, 2, 1),
@@ -189,11 +196,16 @@ namespace CollectionGame.World
             new RectInt(99, 42, 21, 3),
             new RectInt(122, 42, 19, 3),
             new RectInt(13, 43, 1, 1),
+            new RectInt(160, 43, 41, 3),
+            new RectInt(219, 43, 5, 3),
             new RectInt(65, 44, 3, 2),
             new RectInt(98, 45, 22, 2),
             new RectInt(122, 45, 20, 2),
+            new RectInt(160, 46, 64, 1),
             new RectInt(98, 47, 20, 1),
             new RectInt(124, 47, 18, 1),
+            new RectInt(160, 47, 41, 6),
+            new RectInt(219, 47, 5, 6),
             new RectInt(97, 48, 21, 4),
             new RectInt(124, 48, 19, 4),
             new RectInt(9, 49, 1, 1),
@@ -201,7 +213,10 @@ namespace CollectionGame.World
             new RectInt(93, 50, 3, 2),
             new RectInt(72, 52, 1, 1),
             new RectInt(97, 52, 46, 4),
+            new RectInt(160, 53, 49, 1),
+            new RectInt(211, 53, 13, 1),
             new RectInt(17, 54, 1, 1),
+            new RectInt(160, 54, 64, 27),
             new RectInt(95, 55, 1, 1),
             new RectInt(5, 56, 1, 1),
             new RectInt(109, 56, 33, 2),
@@ -229,10 +244,18 @@ namespace CollectionGame.World
             new RectInt(106, 75, 18, 1),
             new RectInt(110, 76, 10, 1),
             new RectInt(135, 79, 6, 2),
+            new RectInt(160, 81, 41, 2),
+            new RectInt(215, 81, 9, 2),
+            new RectInt(160, 83, 64, 1),
+            new RectInt(160, 84, 41, 5),
+            new RectInt(215, 84, 9, 5),
             new RectInt(29, 87, 8, 2),
             new RectInt(39, 87, 4, 2),
             new RectInt(44, 87, 4, 2),
             new RectInt(51, 87, 8, 2),
+            new RectInt(160, 89, 47, 1),
+            new RectInt(209, 89, 15, 1),
+            new RectInt(160, 90, 64, 30),
             new RectInt(37, 95, 3, 1),
             new RectInt(143, 97, 8, 1),
             new RectInt(141, 98, 12, 1),

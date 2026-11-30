@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from build import LAYOUT as LAYOUT_FILE, shape_tiles
+from build import LAYOUT as LAYOUT_FILE, area_rects, in_rects, shape_tiles
 
 ROOT = Path(__file__).resolve().parents[2]
 MAP_FILE = ROOT / "content/maps/lake.json"
@@ -30,6 +30,9 @@ ROAD = (214, 188, 138)
 ROAD_COLORS = {"stone": (200, 190, 172), "dirt": ROAD, "path": (180, 160, 110), "sand": (240, 222, 160)}
 PIER = (170, 122, 70)
 WATER_EDGE = (200, 230, 255)
+VOID = (45, 45, 52)
+VENUE = (255, 255, 255)
+DOOR = (0, 210, 220)
 SPAWN = (255, 222, 0)
 POINT = (220, 30, 40)
 SEAT = (255, 130, 0)
@@ -45,6 +48,7 @@ PIECE_COLORS = {
 LEGEND = [
     ("Yürünür", GROUND), ("Su", WATER), ("Engel", BLOCKED), ("Taş yol / meydan", ROAD_COLORS["stone"]),
     ("Toprak yol", ROAD), ("Patika", ROAD_COLORS["path"]), ("Kum", ROAD_COLORS["sand"]), ("İskele / köprü", PIER),
+    ("Alan dışı", VOID), ("Kapı", DOOR),
     ("Spawn", SPAWN), ("Nokta", POINT), ("Oturma", SEAT),
     ("Bina", PIECE_COLORS["Buildings"]), ("Meydan parçası", PIECE_COLORS["Plaza"]),
     ("Süs", PIECE_COLORS["Props"]), ("Doğa", PIECE_COLORS["Nature"]), ("Su süsü", PIECE_COLORS["Water"]),
@@ -74,7 +78,9 @@ def load_layout_layers(path, data):
     layout = json.loads(Path(path).read_text(encoding="utf-8"))
     if not same_map(layout, data):
         return None
-    return {"roads": layout.get("ground", []) + layout["roads"], "decks": layout["decks"],
+    # A venue's floor is paint too; its walls are blocked tiles drawn over it.
+    floors = [{"kind": r["floor"], "rect": [r["x"], r["y"], r["w"], r["h"]]} for r in layout.get("interiors", [])]
+    return {"roads": layout.get("ground", []) + layout["roads"] + floors, "decks": layout["decks"],
             "pieces": [(p["art"], p["x"], p["y"]) for p in layout["pieces"]]}
 
 
@@ -163,6 +169,12 @@ def render(data, layers=None, regions=(), scale=12, art_dir=ART_DIR):
         for x, ch in enumerate(row):
             if ch != ".":
                 d.rectangle(tiles(x, y, 1, 1), fill=WATER if ch == "~" else BLOCKED)
+    areas = area_rects(data)
+    if areas:
+        for y in range(height):
+            for x in range(width):
+                if not in_rects(areas, x, y):
+                    d.rectangle(tiles(x, y, 1, 1), fill=VOID)
     if layers:
         # Piers and bridges: the whole rectangle, as the game lays its planks.
         for deck in layers["decks"]:
@@ -194,6 +206,18 @@ def render(data, layers=None, regions=(), scale=12, art_dir=ART_DIR):
         w, h = piece_size(path, art_dir)
         d.rectangle(tiles(x - w / 2, y - h, w, h), outline=color, width=2)
         dot(x, y, max(2, scale // 4), color)
+
+    for room in data.get("interiors", []):
+        box = tiles(room["x"], room["y"], room["w"], room["h"])
+        d.rectangle(box, outline=VENUE, width=2)
+        text(box[0], box[3] + 4, room["id"], max(12, scale), "la", VENUE)
+    for door in data.get("doors", []):
+        for side in ("outside", "inside"):
+            cx, cy, r = door[side]["x"] * scale, door[side]["y"] * scale, scale * 0.6
+            d.polygon([(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)], fill=DOOR, outline=(0, 0, 0))
+            taken.append((cx - r, cy - r, cx + r, cy + r))
+        text(door["inside"]["x"] * scale + scale, door["inside"]["y"] * scale, door["id"], 11, "lm", DOOR)
+        text(door["outside"]["x"] * scale + scale, door["outside"]["y"] * scale, door["id"], 11, "lm", DOOR)
 
     for seat in data.get("seats", []):
         dot(seat["x"], seat["y"], max(2, scale // 3), SEAT)

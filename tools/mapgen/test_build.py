@@ -1,5 +1,7 @@
 """Tests for build.py. Run: python3 tools/mapgen/test_build.py"""
 import json
+import math
+import re
 import unittest
 
 import build
@@ -60,15 +62,100 @@ class BuildTest(unittest.TestCase):
                               decks=[], roads=[], blocked=[[6, 0, 1, 8], [11, 0, 1, 8], [7, 0, 4, 1], [7, 7, 4, 1]])
 
 
+# The tiny map with a 6 x 6 room east of it, behind a door.
+ROOM = {"id": "cafe", "x": 15, "y": 0, "w": 6, "h": 6, "back_wall": 2, "entrance": [2, 2], "floor": "stone", "blocked": [[1, 3, 2, 1]]}
+DOOR = {"id": "cafe_front", "interiorId": "cafe",
+        "outside": {"x": 1.5, "y": 1.5, "dir": "down"}, "inside": {"x": 17.5, "y": 4.5, "dir": "up"}}
+
+
+def venue_layout(**changes):
+    return layout(**{"width": 22, "outdoor": {"w": 12, "h": 8}, "interiors": [ROOM], "doors": [DOOR], **changes})
+
+
+class VenueTest(unittest.TestCase):
+    def test_walls_entrance_furniture_and_the_strip_between(self):
+        built = build.build(venue_layout())
+        rooms = [row[15:21] for row in built["rows"]]
+        self.assertEqual(rooms, ["######", "######", "#....#", "###..#", "#....#", "##..##", "######", "######"])
+        self.assertTrue(all(row[12:15] == "###" and row[21] == "#" for row in built["rows"]))
+        self.assertEqual(built["interiors"], [{"id": "cafe", "x": 15, "y": 0, "w": 6, "h": 6}])
+        self.assertEqual(built["doors"], [DOOR])
+        self.assertEqual(built["outdoor"], {"w": 12, "h": 8})
+
+    def test_a_map_without_venues_has_no_venue_fields(self):
+        self.assertNotIn("interiors", build.build(layout()))
+
+    def test_a_room_is_reached_only_through_its_door(self):
+        inside = [{"id": "till", "kind": "shop", "x": 19.5, "y": 2.5}]
+        build.build(venue_layout(points=inside))
+        with self.assertRaisesRegex(ValueError, "point till cannot be walked to"):
+            build.build(venue_layout(points=inside, doors=[]))
+        walled = {**DOOR, "inside": {"x": 16.5, "y": 3.5, "dir": "up"}}  # on the furniture
+        with self.assertRaisesRegex(ValueError, "door cafe_front: the inside point cannot be walked to"):
+            build.build(venue_layout(doors=[walled]))
+
+    def test_room_mistakes(self):
+        for message, changes in (
+            ("overlaps the outdoor area", {"interiors": [{**ROOM, "x": 6}], "doors": []}),
+            ("entrance must be inside the front wall", {"interiors": [{**ROOM, "entrance": [5, 2]}]}),
+            ("leaves the room", {"interiors": [{**ROOM, "blocked": [[4, 3, 3, 1]]}]}),
+            ("outside the outdoor area and every venue", {"water_shapes": LAYOUT["water_shapes"] + [{"rect": [12, 0, 2, 1]}]}),
+        ):
+            with self.assertRaisesRegex(ValueError, message):
+                build.build(venue_layout(**changes))
+
+    def test_the_floor_is_painted_where_one_can_walk(self):
+        painted = venue_layout()
+        rows = build.ground_rows(painted, build.build(painted)["rows"])
+        self.assertEqual(rows[2][15:21], ".SSSS.")
+
+
+class NpcTest(unittest.TestCase):
+    """Resources/Npcs.json is edited by hand; it has to fit the map."""
+
+    def setUp(self):
+        self.map = build.build(json.loads(build.LAYOUT.read_text(encoding="utf-8")))
+        npcs = json.loads((build.ROOT / "client/Assets/Resources/Npcs.json").read_text(encoding="utf-8"))["npcs"]
+        self.npcs = {n["id"]: n for n in npcs}
+        tile = lambda p: (int(p["x"]), int(p["y"]))
+        self.reachable = build.reachable_from(self.map["rows"], tile(self.map["spawn"]),
+                                              [(tile(d["outside"]), tile(d["inside"])) for d in self.map["doors"]])
+
+    def talk_spots(self, npc):
+        """Centres of the reachable tiles from which the NPC can be talked to."""
+        return [(x + 0.5, y + 0.5) for x, y in self.reachable
+                if math.dist((x + 0.5, y + 0.5), (npc["x"], npc["y"])) <= npc["range"]]
+
+    def area(self, x, y):
+        return next((r["id"] for r in self.map["interiors"] if build.in_rects([(r["x"], r["y"], r["w"], r["h"])], x, y)), "")
+
+    def test_every_npc_can_be_talked_to_from_its_own_area(self):
+        for npc in self.npcs.values():
+            spots = self.talk_spots(npc)
+            self.assertTrue(spots, npc["id"])
+            self.assertEqual({self.area(*s) for s in spots}, {self.area(npc["x"], npc["y"])}, npc["id"])
+
+    def test_banker_and_merchant_work_indoors(self):
+        self.assertEqual(self.area(self.npcs["banker"]["x"], self.npcs["banker"]["y"]), "bank")
+        self.assertEqual(self.area(self.npcs["merchant"]["x"], self.npcs["merchant"]["y"]), "tackle_shop")
+
+    def test_the_stash_opens_wherever_the_banker_can_be_talked_to(self):
+        bank = next(p for p in self.map["points"] if p["id"] == "bank")
+        config = (build.ROOT / "server/src/config.ts").read_text(encoding="utf-8")
+        stash_range = float(re.search(r"export const STASH: StashConfig = \{.*?\brange: ([\d.]+)", config, re.S).group(1))
+        for spot in self.talk_spots(self.npcs["banker"]):
+            self.assertLessEqual(math.dist(spot, (bank["x"], bank["y"])), stash_range, spot)
+
+
 class ClientTest(unittest.TestCase):
     def test_ground_paints_roads_sand_and_water(self):
         painted = layout(ground=[{"kind": "sand", "rect": [0, 2, 12, 2]}])
-        rows = build.ground_rows(painted)
+        rows = build.ground_rows(painted, build.build(painted)["rows"])
         self.assertEqual(rows[0], "............")
         self.assertEqual(rows[2], "NNNNNNN~~~~N")
         self.assertEqual(rows[3], "DDDDDDD~~~~N")  # the road lies over the sand, the water goes on under the deck
         with self.assertRaisesRegex(ValueError, "unknown ground kinds"):
-            build.ground_rows(layout(ground=[{"kind": "lava", "rect": [0, 0, 1, 1]}]))
+            build.ground_rows(layout(ground=[{"kind": "lava", "rect": [0, 0, 1, 1]}]), rows)
 
     def test_planks_are_whole_rects(self):
         self.assertEqual(build.plank_rects(layout()), [(7, 3, 2, 1)])

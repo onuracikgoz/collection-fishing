@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BAG, FISHING, STASH, WATER } from '../src/config';
+import { BAG, DOORS, FISHING, INTERIORS, STASH, WATER } from '../src/config';
 import { BANK_POINT, LAKE, LAKE_MAP } from '../src/data/lake-map';
 import { checkCast } from '../src/rules/fishing';
+import { areaAt, doorById, doorRefusal, OUTDOORS } from '../src/rules/interiors';
 import { buildCollisionMap, isPathClear, isWalkable } from '../src/rules/map';
 import { checkMapFile, loadMapFile, MapFile, pointById } from '../src/rules/mapFile';
 import { BANDS, Band, bandAt, buildWaterMap, waterAt } from '../src/rules/water';
@@ -113,7 +114,8 @@ describe('content/maps/lake.json', () => {
 
   it('is the v1 map built from layout-v1.json', () => {
     expect(LAKE.id).toBe('lake');
-    expect(LAKE_MAP.width).toBe(160);
+    expect(LAKE_MAP.width).toBe(224);
+    expect(LAKE.outdoor).toEqual({ w: 160, h: 120 });
     expect(LAKE_MAP.height).toBe(120);
     expect(isWalkable(c, 80.5, 58)).toBe(false); // fountain
     expect(isWalkable(c, 66.5, 45)).toBe(false); // windmill
@@ -122,6 +124,41 @@ describe('content/maps/lake.json', () => {
     expect(isWalkable(c, 110.5, 56.5)).toBe(false); // water past its end
     expect(isPathClear(c, 121, 22.5, 121, 49)).toBe(true); // long pier onto the deep water platform
     expect(waterAt(w, 80.5, 58)).toBeNull();
+  });
+
+  it('has the first three venues, with the bank point inside the bank', () => {
+    expect(LAKE.interiors.map((i) => i.id)).toEqual(['cafe', 'bank', 'tackle_shop']);
+    expect(areaAt(LAKE.interiors, BANK_POINT.x, BANK_POINT.y)).toBe('bank');
+    const shop = pointById(LAKE, 'tackle_shop');
+    expect(areaAt(LAKE.interiors, shop.x, shop.y)).toBe('tackle_shop');
+    expect(areaAt(LAKE.interiors, LAKE_MAP.spawn.x, LAKE_MAP.spawn.y)).toBe(OUTDOORS);
+  });
+
+  it('lets a player in and out of every venue through its door', () => {
+    for (const door of LAKE.doors) {
+      const base = { door, busy: false, lastAt: undefined, now: 0, occupants: 0, capacity: INTERIORS[door.interiorId].capacity };
+      for (const entering of [true, false]) {
+        const from = entering ? door.outside : door.inside;
+        expect(isWalkable(c, from.x, from.y), door.id).toBe(true);
+        expect(doorRefusal({ ...base, entering, x: from.x, y: from.y, area: areaAt(LAKE.interiors, from.x, from.y) }, DOORS), door.id).toBeNull();
+      }
+    }
+  });
+
+  it('is a straight walk from the door to the bank and shop points', () => {
+    const inside = (id: string) => doorById(LAKE.doors, id)!.inside;
+    expect(isPathClear(c, inside('bank_front').x, inside('bank_front').y, BANK_POINT.x, BANK_POINT.y)).toBe(true);
+    const shop = pointById(LAKE, 'tackle_shop');
+    expect(isPathClear(c, inside('tackle_shop_front').x, inside('tackle_shop_front').y, shop.x, shop.y)).toBe(true);
+  });
+
+  it('keeps each venue closed except through its door', () => {
+    // Nothing walkable between the areas, so no walk leaves a venue.
+    for (let y = 0; y < LAKE_MAP.height; y++) {
+      for (let x = 160; x < LAKE_MAP.width; x++) {
+        if (areaAt(LAKE.interiors, x + 0.5, y + 0.5) === OUTDOORS) expect(isWalkable(c, x + 0.5, y + 0.5), `${x},${y}`).toBe(false);
+      }
+    }
   });
 
   // docs/tasarim/21-harita-v1.md "Balık noktaları": which depths each water has.

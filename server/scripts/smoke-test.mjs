@@ -7,6 +7,7 @@ const OP = {
   CAST: 9, BOBBER: 10, HOOK: 11, REEL_START: 12, REEL_DONE: 13, FISH_END: 14, CANCEL: 15, BOOK_PLACE: 16, BOOK_RESULT: 17,
   GOTO_FRIEND: 18, TELEPORT: 19, EMOTE: 20, EMOTE_SHOW: 21, SELL: 22, SALVAGE: 23, ECONOMY_RESULT: 24, MERGE: 25, CRAFT: 26, CRAFT_RESULT: 27,
   REPAIR_ROD: 28, BUY_BAIT: 29, SHOP_RESULT: 30, STASH_OPEN: 31, STASH_PUT: 32, STASH_TAKE: 33, STASH_EXPAND: 34, STASH_RESULT: 35,
+  ENTER_DOOR: 71, EXIT_DOOR: 72, DOOR_RESULT: 73,
   EMOTE_STATUS: 36, EMOTE_STATUS_SHOW: 37,
   TRADE_OFFER: 39, TRADE_REPLY: 40, TRADE_SET: 41, TRADE_LOCK: 42, TRADE_CONFIRM: 43, TRADE_CANCEL: 44, TRADE_INVITE: 45, TRADE_STATE: 46, TRADE_END: 47,
   ITEM_LOCK: 48, ITEM_LOCK_RESULT: 49,
@@ -439,8 +440,18 @@ const baitCraft = await eOp(OP.CRAFT, { recipeId: 'recipe.shiny_bait' }, OP.CRAF
 check(baitCraft?.ok && baitCraft.stack?.defId === 'bait.shiny' && baitCraft.stack.count === 7 && !baitCraft.item && baitCraft.dust === 0, 'CRAFT of the bait recipe makes 5 Parlak yem');
 
 check((await eOp(OP.STASH_OPEN, {}, OP.STASH_RESULT))?.reason === 'NOT_AT_BANK', 'the stash does not open away from the bank');
-for (const to of [{ x: 88.5, y: 56.5 }, { x: 88.5, y: 60.5 }, { x: 80.5, y: 60.5 }, { x: 80.5, y: 91.5 }, { x: cat.stash.x, y: 91.5 }, { x: cat.stash.x, y: cat.stash.y }]) await walkE(to);
-check(e.take(OP.CORRECTION).length === 0, 'walk to the bank gets no CORRECTION');
+// The bank is a venue: walk to its door, go in, then to the counter.
+for (const to of [{ x: 88.5, y: 56.5 }, { x: 88.5, y: 60.5 }, { x: 80.5, y: 60.5 }, { x: 80.5, y: 91.5 }, { x: 43.5, y: 91.5 }, { x: 43.5, y: 89.5 }]) await walkE(to);
+check(e.take(OP.CORRECTION).length === 0, 'walk to the bank door gets no CORRECTION');
+check((await eOp(OP.STASH_OPEN, {}, OP.STASH_RESULT))?.reason === 'NOT_AT_BANK', 'the stash does not open from the street');
+check((await eOp(OP.EXIT_DOOR, { doorId: 'bank_front' }, OP.DOOR_RESULT))?.reason === 'TOO_FAR', 'EXIT_DOOR from the street is refused');
+await sleep(1100);
+const entered = await eOp(OP.ENTER_DOOR, { doorId: 'bank_front' }, OP.DOOR_RESULT);
+check(entered?.ok && entered.interiorId === 'bank', 'ENTER_DOOR takes the player into the bank');
+Object.assign(epos, { x: entered?.x ?? epos.x, y: entered?.y ?? epos.y });
+e.clear();
+await walkE({ x: cat.stash.x, y: cat.stash.y });
+check(e.take(OP.CORRECTION).length === 0, 'walk to the counter gets no CORRECTION');
 const opened = await eOp(OP.STASH_OPEN, {}, OP.STASH_RESULT);
 check(opened?.ok && opened.stash.level === 0 && opened.stash.slotsMax === 100 && opened.stash.slotsUsed === 0, 'STASH_OPEN at the bank shows an empty 100-slot stash');
 const put = await eOp(OP.STASH_PUT, { items: [perch.instanceId], stacks: [{ defId: 'lake.junk.shell', count: 3 }] }, OP.STASH_RESULT);

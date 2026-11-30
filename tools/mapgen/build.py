@@ -76,13 +76,47 @@ def piece_blocks(piece):
     return out
 
 
-def reachable_from(rows, start):
+def area_rects(layout):
+    """The outdoor area and every venue as (x, y, w, h); None for a map without venues."""
+    if not layout.get("interiors"):
+        return None
+    out = layout["outdoor"]
+    return [(0, 0, out["w"], out["h"])] + [(r["x"], r["y"], r["w"], r["h"]) for r in layout["interiors"]]
+
+
+def in_rects(rects, x, y):
+    return any(rx <= x < rx + w and ry <= y < ry + h for rx, ry, w, h in rects)
+
+
+def room_walls(room):
+    """A venue's blocked tiles: the back wall, the two sides, the front wall with its entrance
+    left open, and the furniture (`blocked`, relative to the room's north-west corner)."""
+    x, y, w, h = room["x"], room["y"], room["w"], room["h"]
+    gap_x, gap_w = room["entrance"]
+    if not (0 < gap_x and gap_x + gap_w < w):
+        raise ValueError(f"interior {room['id']}: the entrance must be inside the front wall")
+    walls = {(x + dx, y + dy) for dx in range(w) for dy in range(room["back_wall"])}
+    walls |= {(side, y + dy) for side in (x, x + w - 1) for dy in range(h)}
+    walls |= {(x + dx, y + h - 1) for dx in range(w) if not gap_x <= dx < gap_x + gap_w}
+    for bx, by, bw, bh in room.get("blocked", []):
+        if not (0 <= bx and bx + bw <= w and 0 <= by and by + bh <= h):
+            raise ValueError(f"interior {room['id']}: furniture {[bx, by, bw, bh]} leaves the room")
+        walls |= {(x + bx + dx, y + by + dy) for dx in range(bw) for dy in range(bh)}
+    return walls
+
+
+def reachable_from(rows, start, links=()):
+    """Tiles that can be reached on foot, stepping through any of `links` (pairs of tiles: doors)."""
     width, height = len(rows[0]), len(rows)
+    jumps = {}
+    for a, b in links:
+        jumps.setdefault(a, []).append(b)
+        jumps.setdefault(b, []).append(a)
     seen = {start}
     queue = deque([start])
     while queue:
         x, y = queue.popleft()
-        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+        for nx, ny in [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)] + jumps.get((x, y), []):
             if 0 <= nx < width and 0 <= ny < height and (nx, ny) not in seen and rows[ny][nx] == WALK:
                 seen.add((nx, ny))
                 queue.append((nx, ny))
@@ -101,7 +135,13 @@ def check_layout(layout, rows):
     errors = []
     width, height = layout["width"], layout["height"]
     tile = lambda p: (int(p["x"]), int(p["y"]))
-    walk = reachable_from(rows, tile(layout["spawn"]))
+    doors = layout.get("doors", [])
+    walk = reachable_from(rows, tile(layout["spawn"]), [(tile(d["outside"]), tile(d["inside"])) for d in doors])
+
+    for door in doors:
+        for side in ("outside", "inside"):
+            if tile(door[side]) not in walk or rows[int(door[side]["y"])][int(door[side]["x"])] != WALK:
+                errors.append(f"door {door['id']}: the {side} point cannot be walked to")
 
     for kind, items in (("point", layout["points"]), ("seat", layout["seats"])):
         for item in items:
@@ -173,11 +213,27 @@ def build(layout):
                     taken[(x, y)] = name
                     grid[y][x] = BLOCK
 
+    areas = area_rects(layout)
+    if areas:
+        outdoor = areas[:1]
+        errors += [f"water at {x},{y} is outside the outdoor area and every venue" for x, y in sorted(water)
+                   if not in_rects(areas, x, y)][:5]
+        # Everything between the areas is solid; inside a venue its walls and furniture are.
+        for y in range(height):
+            for x in range(width):
+                if not in_rects(areas, x, y):
+                    grid[y][x] = BLOCK
+        for room in layout["interiors"]:
+            if in_rects(outdoor, room["x"], room["y"]):
+                errors.append(f"interior {room['id']}: overlaps the outdoor area")
+            for x, y in room_walls(room):
+                grid[y][x] = BLOCK
+
     rows = ["".join(r) for r in grid]
     errors += check_layout(layout, rows)
     if errors:
         raise ValueError("\n".join(errors[:30]))
-    return {
+    data = {
         "format": 1,
         "id": layout["id"],
         "width": width,
@@ -188,9 +244,14 @@ def build(layout):
         "waters": layout["waters"],
         "seats": layout["seats"],
     }
+    if areas:
+        data["outdoor"] = layout["outdoor"]
+        data["interiors"] = [{k: r[k] for k in ("id", "x", "y", "w", "h")} for r in layout["interiors"]]
+        data["doors"] = layout["doors"]
+    return data
 
 
-def ground_rows(layout):
+def ground_rows(layout, rows):
     """One character per tile: what the client paints there. Collision is not read from this:
     grass '.', sand 'N', dirt 'D', stone 'S', water '~' (also under piers and bridges)."""
     width, height = layout["width"], layout["height"]
@@ -207,6 +268,12 @@ def ground_rows(layout):
     water = set().union(*(shape_tiles(s, width, height) for s in layout["water_shapes"]))
     for x, y in water:
         grid[y][x] = WATER
+    # A venue's floor shows where one can walk; its walls have no art yet.
+    for room in layout.get("interiors", []):
+        for y in range(room["y"], room["y"] + room["h"]):
+            for x in range(room["x"], room["x"] + room["w"]):
+                if rows[y][x] == WALK:
+                    grid[y][x] = GROUND_KINDS[room["floor"]]
     return ["".join(r) for r in grid]
 
 
@@ -277,14 +344,33 @@ def client_collision(data):
 
 def client_drawing(layout, data):
     """LakeMapDrawing.cs: what the client paints and where it puts the art and the chairs."""
-    ground = [f'            "{row}",' for row in ground_rows(layout)]
+    ground = [f'            "{row}",' for row in ground_rows(layout, data["rows"])]
+    outdoor = data.get("outdoor", {"w": data["width"], "h": data["height"]})
+    interiors = [f'            ("{r["id"]}", new RectInt({r["x"]}, {r["y"]}, {r["w"]}, {r["h"]})),' for r in data.get("interiors", [])]
+
+    def side(s):
+        return f'new Vector2({cs_number(s["x"])}, {cs_number(s["y"])}), "{s["dir"]}"'
+
+    doors = [f'            ("{d["id"]}", "{d["interiorId"]}", {side(d["outside"])}, {side(d["inside"])}),' for d in data.get("doors", [])]
     planks = [f"            new RectInt({x}, {y}, {w}, {h})," for x, y, w, h in plank_rects(layout)]
     pieces = [f'            ("{p["art"]}", {cs_number(p["x"])}, {cs_number(p["y"])}),' for p in layout["pieces"]]
     seats = [f'            ("{s["id"]}", {cs_number(s["x"])}, {cs_number(s["y"])}, "{s["dir"]}"),' for s in data["seats"]]
     return cs_class(
         ["// How content/maps/lake.json looks, from content/maps/layout-v1.json.",
          "// Written by tools/mapgen/build.py; do not edit by hand."],
-        ["        /// <summary>One row per tile row, one character per tile: grass '.', sand 'N', dirt 'D',",
+        ["        /// <summary>Size of the outdoor area, from (0, 0). The rest of the map holds the venues.</summary>",
+         f"        public static readonly Vector2Int OutdoorSize = new Vector2Int({outdoor['w']}, {outdoor['h']});",
+         "",
+         "        /// <summary>Indoor venues (docs/protokol.md \"Kapılar ve iç mekanlar\").</summary>",
+         "        public static readonly (string id, RectInt area)[] Interiors =",
+         "        {"] + interiors + [
+         "        };",
+         "",
+         "        public static readonly (string id, string interiorId, Vector2 outside, string outsideDir, Vector2 inside, string insideDir)[] Doors =",
+         "        {"] + doors + [
+         "        };",
+         "",
+         "        /// <summary>One row per tile row, one character per tile: grass '.', sand 'N', dirt 'D',",
          "        /// stone 'S', water '~' (also under piers and bridges). Drawing only.</summary>",
          "        public static readonly string[] Ground =",
          "        {"] + ground + [
