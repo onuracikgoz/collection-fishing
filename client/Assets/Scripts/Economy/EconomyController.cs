@@ -20,8 +20,9 @@ namespace CollectionGame.Economy
     /// REPAIR_ROD, BUY_BAIT, STASH_*); balances, Float and every outcome come from
     /// the server. Prices shown before a click come from get_catalog. Placeholder UI.
     ///
-    /// The windows open only next to their NPC (World/NpcController: E or a click);
-    /// the stash also needs the server's bank range.
+    /// The windows open only next to their NPC (World/NpcController: E or a click) and close on walking
+    /// away. The server checks the place itself and refuses with NOT_AT_SHOP, NOT_AT_BANK or
+    /// NOT_AT_CRAFTSMAN (docs/protokol/ekonomi.md, Mekan ve NPC mesafesi).
     /// </summary>
     public sealed class EconomyController
     {
@@ -150,7 +151,7 @@ namespace CollectionGame.Economy
             SetBalances(r.coin, r.dust);
             if (!r.ok)
             {
-                ShowNote(Reason(r.reason), true);
+                Refused(r.reason);
                 return;
             }
             if (r.action == "sell") Toasts.Money(Loc.T("economy.sold", ("amount", r.gained)));
@@ -168,7 +169,7 @@ namespace CollectionGame.Economy
             if (fishing.Bag != null) fishing.Bag.dust = r.dust;
             if (!r.ok)
             {
-                ShowNote(Reason(r.reason), true);
+                Refused(r.reason);
                 return;
             }
             var hasItem = r.item != null && !string.IsNullOrEmpty(r.item.instanceId);
@@ -198,7 +199,7 @@ namespace CollectionGame.Economy
             if (fishing.Bag != null) fishing.Bag.coin = r.coin;
             if (!r.ok)
             {
-                ShowNote(Reason(r.reason), true);
+                Refused(r.reason);
                 return;
             }
             if (r.action == "repair")
@@ -222,7 +223,7 @@ namespace CollectionGame.Economy
             if (!r.ok)
             {
                 if (r.reason == "NOT_AT_BANK") Stash = null;
-                ShowNote(Reason(r.reason), true);
+                Refused(r.reason);
                 return;
             }
             if (r.stash != null && r.stash.slotsMax > 0) Stash = r.stash;
@@ -293,6 +294,16 @@ namespace CollectionGame.Economy
 
         /// <summary>Server reason codes: keys economy.err.CODE (Locales/*.json).</summary>
         static string Reason(string reason) => Loc.Reason("economy", reason);
+
+        /// <summary>
+        /// Says why not. NOT_AT_* means the server does not have us by that NPC, so its window closes too;
+        /// a late answer leaves another NPC's window alone.
+        /// </summary>
+        void Refused(string reason)
+        {
+            ShowNote(Reason(reason), true);
+            if ((reason == "NOT_AT_SHOP" && MerchantOpen) || (reason == "NOT_AT_CRAFTSMAN" && CrafterOpen) || (reason == "NOT_AT_BANK" && BankOpen)) Close();
+        }
 
         void ShowNote(string text, bool bad) => Toasts.Show(text, bad);
 

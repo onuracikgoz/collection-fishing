@@ -90,7 +90,7 @@ Unity -batchmode -quit -projectPath <kopya> -executeMethod CollectionGame.Editor
 
 Bütün haritayı, yakın kesitleri ve yürünemeyen tile'ları kırmızı gösteren görüntüleri yazar (varsayılan klasör `ui-shots/map`). Her mekan için de: NPC'leriyle oda (`map-room-<id>`), kapı noktaları işaretli ve kapı açık hali (`-doors`; mavi dış, sarı iç nokta), çarpışma (`-collision`) ve dışarıdaki kapı (`map-door-<kapı>`, animasyon binanın çizili kapısına oturuyor mu). Dış görüntülerde NPC ve oyuncu yoktur. Bugünkü hali: `docs/gorsel/harita-v1-unity.png`, kapılar ve odalar `docs/gorsel/harita-v1-mekanlar.png`.
 
-**Client kontrolleri:** kapı, alan, kamera sınırı ve kapıdan geçiş akışı sahnesiz mantıktır (`Areas.cs`, `DoorFlow.cs`). Değiştirince kopya projede çalıştır; hata varsa çıkış kodu 1:
+**Client kontrolleri:** kapı, alan, kamera sınırı ve kapıdan geçiş akışı sahnesiz mantıktır (`Areas.cs`, `DoorFlow.cs`); aynı komut sunucunun yer şartı hatalarının (`NOT_AT_*`) Türkçe ve İngilizce metni olduğuna da bakar. Değiştirince kopya projede çalıştır; hata varsa çıkış kodu 1:
 
 ```bash
 Unity -batchmode -nographics -quit -projectPath <kopya> -executeMethod CollectionGame.EditorTools.ClientChecks.Run -logFile -

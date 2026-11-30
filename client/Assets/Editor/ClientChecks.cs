@@ -8,7 +8,7 @@ namespace CollectionGame.EditorTools
 {
     /// <summary>
     /// Checks of the client's scene-free logic against the real map data: doors, areas, the camera
-    /// clamp and the door flow. There are no play-mode tests, so run this after changing them
+    /// clamp, the door flow and the texts of the server's place refusals. There are no play-mode tests, so run this after changing them
     /// (also on a copy of the project):
     ///   Unity -batchmode -nographics -projectPath client -executeMethod CollectionGame.EditorTools.ClientChecks.Run -quit -logFile -
     /// Exit code 1 and "[ClientChecks] FAILED" if anything is wrong.
@@ -26,6 +26,7 @@ namespace CollectionGame.EditorTools
                 DoorsOnTheMap();
                 CameraClamp();
                 Flow();
+                RefusalTexts();
             }
             catch (Exception e)
             {
@@ -66,6 +67,18 @@ namespace CollectionGame.EditorTools
                 Check(!string.IsNullOrEmpty(name) && name != "area." + id, id + ": has a name in the language files");
             }
             Check(!Areas.DoorInReach(LakeMap.Spawn, out _), "no door at the spawn");
+        }
+
+        // The server's "not by the NPC" refusals must read as sentences, not as "did not work (CODE)".
+        static void RefusalTexts()
+        {
+            foreach (var code in new[] { "NOT_AT_SHOP", "NOT_AT_BANK", "NOT_AT_CRAFTSMAN" })
+            {
+                var key = "economy.err." + code;
+                var tr = Loc.BundledText("tr", key);
+                // A language without the key gets the Turkish text back.
+                Check(tr != key && Loc.BundledText("en", key) != tr, code + ": has a Turkish and an English text");
+            }
         }
 
         static void CameraClamp()

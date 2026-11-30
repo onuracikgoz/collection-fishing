@@ -10,8 +10,10 @@ namespace CollectionGame.World
     /// <summary>
     /// The NPCs of the map (Resources/Npcs.json): Görevci (quests), Balıkçı Tüccar (sell, salvage, shop),
     /// Zanaatkar (craft, merge), Bankacı (stash). Their windows open only next to them: walk up and
-    /// press E, or click the NPC (the player walks there and it opens on arrival). Walking away closes it.
-    /// The server still decides every result; distance rules on the server are an open question.
+    /// press E, or click the NPC (the player walks there and it opens on arrival). Walking away closes it
+    /// at the same range: the server refuses jobs farther than its own limit (docs/protokol/ekonomi.md,
+    /// Mekan ve NPC mesafesi; tools/mapgen/test_build.py keeps every talk spot inside it), so a window must
+    /// not stay open beyond where it opens.
     /// </summary>
     public sealed class NpcController
     {
@@ -94,7 +96,7 @@ namespace CollectionGame.World
             if (talking != null && windows.TryGetValue(talking.Data.kind, out var tw))
             {
                 if (!tw.IsOpen()) talking = null;
-                else if (Vector2.Distance(me, talking.Pos) > talking.Data.range + 0.5f)
+                else if (Vector2.Distance(me, talking.Pos) > talking.Data.range)
                 {
                     tw.Close();
                     talking = null;
