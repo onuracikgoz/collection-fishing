@@ -30,6 +30,9 @@ import {
   worldSignal,
   worldTerminate,
 } from './match/world';
+import { INTERIORS, WORLD } from './config';
+import { LAKE } from './data/lake-map';
+import { checkAreaRules } from './rules/interiors';
 import { rpcHealthcheck } from './rpc/healthcheck';
 import { rpcListServers } from './rpc/listServers';
 import { rpcGetInventory } from './rpc/getInventory';
@@ -88,6 +91,9 @@ function InitModule(
   nk: nkruntime.Nakama,
   initializer: nkruntime.Initializer,
 ) {
+  // A map the venue rules cannot run on stops the module from loading (docs/protokol.md "Harita dosyası").
+  const mapErrors = checkAreaRules(LAKE.outdoor, LAKE.interiors, WORLD.viewLeaveRadius + 1, INTERIORS);
+  if (mapErrors.length) throw new Error(`map ${LAKE.id}: ${mapErrors.join('; ')}`);
   initializer.registerRpc('healthcheck', rpcHealthcheck);
   initializer.registerRpc('list_servers', rpcListServers);
   initializer.registerRpc('get_inventory', rpcGetInventory);
