@@ -50,6 +50,21 @@ class ParseTest(unittest.TestCase):
             self.assertEqual(preview.load_regions(preview.REGIONS_FILE, TINY), [])
 
 
+class LayoutTest(unittest.TestCase):
+    def test_layout_layers_only_for_the_map_they_were_made_for(self):
+        self.assertIsNone(preview.load_layout_layers(preview.LAYOUT_FILE, TINY))
+        layers = preview.load_layout_layers(preview.LAYOUT_FILE, preview.load_map(preview.MAP_FILE))
+        self.assertEqual([p for p, _, _ in layers["pieces"] if not (preview.ART_DIR / (p + ".png")).exists()], [])
+
+    def test_labels_do_not_overlap(self):
+        taken = []
+        boxes = [preview.place_label(50 + dx, 50, 40, 10, taken, (200, 200)) for dx in (0, 4, 8, 12, 16)]
+        for i, a in enumerate(boxes):
+            for b in boxes[i + 1:]:
+                self.assertFalse(preview.overlaps(a, b), (a, b))
+        self.assertEqual(boxes[0], (30, 52, 70, 62))  # a lone label sits just below its dot
+
+
 class RenderTest(unittest.TestCase):
     def test_tile_colours(self):
         image = preview.render({**TINY, "spawn": {"x": 3.5, "y": 2.5}}, scale=40)
@@ -62,7 +77,7 @@ class RenderTest(unittest.TestCase):
         """The real C# sources still parse, and every placed piece has its picture."""
         code = preview.load_code_layers()
         self.assertTrue(code["roads"])
-        self.assertIsNotNone(code["pier"])
+        self.assertTrue(code["decks"])
         names = [path for path, _, _ in code["pieces"]]
         for expected in ("Plaza/cesme", "Cafe/kafe_gemini", "Buildings/balikci_gemini"):
             self.assertIn(expected, names)
