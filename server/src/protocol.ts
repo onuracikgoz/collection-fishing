@@ -601,7 +601,7 @@ export interface CraftResultMsg {
 export interface ShopResultMsg {
   action: 'repair' | 'buy_bait';
   ok: boolean;
-  /** NOT_NEEDED, NOT_ENOUGH_COIN, BAG_FULL, BAD_REQUEST */
+  /** NOT_NEEDED, NOT_ENOUGH_COIN, BAG_FULL, BAD_REQUEST, NOT_AT_SHOP */
   reason?: string;
   /** Coin after the action (unchanged on failure). */
   coin: number;

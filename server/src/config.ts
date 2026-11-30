@@ -10,6 +10,7 @@ import type { CraftConfig } from './rules/craft';
 import type { RodConfig } from './rules/rod';
 import type { BaitConfig } from './rules/bait';
 import type { StashConfig } from './rules/stash';
+import type { ServiceConfig } from './rules/service';
 import type { QuestConfig } from './rules/quest';
 import type { WhisperConfig } from './rules/whisper';
 import type { WatchConfig } from './rules/watch';
@@ -437,6 +438,12 @@ export const BAIT: BaitConfig = {
   maxBuy: 99,
 };
 
+// Jobs done at an NPC: sell, salvage, bait, repair, stash, craft and merge only work in the
+// point's venue and this close to it (docs/protokol/ekonomi.md, Mekan ve NPC mesafesi).
+export const SERVICES: ServiceConfig = {
+  maxDistance: 2.5, // tiles (Öneri)
+};
+
 // The stash (07-kopya-envanter.md 9.3, 16-ekonomi-tablosu.md 4.5; all Öneri).
 export const STASH: StashConfig = {
   baseSlots: 100,
@@ -448,9 +455,9 @@ export const STASH: StashConfig = {
     { slots: 180, price: 30000 },
     { slots: 200, price: 75000 },
   ],
-  // Banka in the south-west village (16-ilk-harita.md 5), from the map file's `bank` point.
+  // For get_catalog: the map file's `bank` point and how close the stash opens (SERVICES).
   bank: { x: BANK_POINT.x, y: BANK_POINT.y },
-  range: 3,
+  range: SERVICES.maxDistance,
   maxEntries: 40,
 };
 

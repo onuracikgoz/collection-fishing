@@ -139,12 +139,14 @@ class NpcTest(unittest.TestCase):
         self.assertEqual(self.area(self.npcs["banker"]["x"], self.npcs["banker"]["y"]), "bank")
         self.assertEqual(self.area(self.npcs["merchant"]["x"], self.npcs["merchant"]["y"]), "tackle_shop")
 
-    def test_the_stash_opens_wherever_the_banker_can_be_talked_to(self):
-        bank = next(p for p in self.map["points"] if p["id"] == "bank")
+    def test_every_job_works_wherever_its_npc_can_be_talked_to(self):
         config = (build.ROOT / "server/src/config.ts").read_text(encoding="utf-8")
-        stash_range = float(re.search(r"export const STASH: StashConfig = \{.*?\brange: ([\d.]+)", config, re.S).group(1))
-        for spot in self.talk_spots(self.npcs["banker"]):
-            self.assertLessEqual(math.dist(spot, (bank["x"], bank["y"])), stash_range, spot)
+        reach = float(re.search(r"export const SERVICES: ServiceConfig = \{.*?\bmaxDistance: ([\d.]+)", config, re.S).group(1))
+        for npc, kind in (("banker", "bank"), ("merchant", "shop"), ("crafter", "craftsman")):
+            points = [p for p in self.map["points"] if p["kind"] == kind]
+            for spot in self.talk_spots(self.npcs[npc]):
+                self.assertTrue(any(self.area(p["x"], p["y"]) == self.area(*spot) and
+                                    math.dist(spot, (p["x"], p["y"])) <= reach for p in points), (npc, spot))
 
 
 class ClientTest(unittest.TestCase):

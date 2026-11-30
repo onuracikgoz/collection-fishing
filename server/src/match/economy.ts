@@ -8,6 +8,7 @@ import { Category } from '../rules/catch';
 import { EconomyAction, OwnedItem, parseEconomyRequest, planEconomy } from '../rules/economy';
 import { Fisher } from './fishing';
 import { trackQuest } from './quest';
+import { Placed, awayFrom } from './service';
 import { StoredItem, inBag, readWallet, stacksWrite } from './playerData';
 
 // Every known item, active or not: copies of an item switched off in the admin panel still sell.
@@ -28,12 +29,15 @@ export function handleEconomy(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger,
   dispatcher: nkruntime.MatchDispatcher,
-  f: Fisher,
+  f: Fisher & Placed,
   action: EconomyAction,
   body: unknown,
 ): void {
   const userId = f.presence.userId;
   const fail = (reason: string) => reply(dispatcher, f, { action, ok: false, reason, ...readWallet(nk, userId) });
+
+  const away = awayFrom('shop', f.move);
+  if (away) return fail(away);
 
   const req = parseEconomyRequest(body);
   if (!req) return fail('BAD_REQUEST');

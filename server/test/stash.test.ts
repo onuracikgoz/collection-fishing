@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { BAG, STASH } from '../src/config';
 import { parseEconomyRequest } from '../src/rules/economy';
-import { atBank, planExpand, planMove, stashBagConfig, stashSlots } from '../src/rules/stash';
+import { planExpand, planMove, stashBagConfig, stashSlots } from '../src/rules/stash';
 
 const req = (body: unknown) => parseEconomyRequest(body)!;
 
 describe('stash', () => {
-  it('opens only near the bank', () => {
-    expect(atBank(STASH.bank, STASH)).toBe(true);
-    expect(atBank({ x: STASH.bank.x + 2.9, y: STASH.bank.y }, STASH)).toBe(true);
-    expect(atBank({ x: STASH.bank.x + 3.1, y: STASH.bank.y }, STASH)).toBe(false);
-  });
-
   it('grows by expensive tiers up to 200 slots', () => {
     expect(stashSlots(0, STASH)).toBe(100);
     expect(planExpand(0, 2000, STASH)).toEqual({ ok: true, level: 1, price: 2000 });

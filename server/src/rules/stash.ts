@@ -1,4 +1,4 @@
-// The stash (depo): moving things between bag and stash, its tiers, and the bank spot.
+// The stash (depo): moving things between bag and stash, and its tiers.
 // Rules: docs/tasarim/07-kopya-envanter.md 9.3, prices 16-ekonomi-tablosu.md 4.5. Pure functions, no Nakama dependency.
 import { BagConfig, BagSummary, slotsUsed } from './bag';
 import { EconomyRequest } from './economy';
@@ -9,7 +9,7 @@ export interface StashConfig {
   stackSize: number;
   /** Expansions in order: tier 1 is tiers[0]. */
   tiers: { slots: number; price: number }[];
-  /** The stash only opens this close to the bank (tiles). */
+  /** The bank point and how close to it the stash opens (tiles), as shown to the client. The rule is rules/service.ts. */
   bank: { x: number; y: number };
   range: number;
   /** Most entries (items plus stack lines) in one move. */
@@ -23,10 +23,6 @@ export function stashSlots(level: number, cfg: StashConfig): number {
 
 export function stashBagConfig(level: number, cfg: StashConfig): BagConfig {
   return { slots: stashSlots(level, cfg), stackSize: cfg.stackSize };
-}
-
-export function atBank(pos: { x: number; y: number }, cfg: StashConfig): boolean {
-  return Math.hypot(pos.x - cfg.bank.x, pos.y - cfg.bank.y) <= cfg.range;
 }
 
 export type ExpandPlan = { ok: true; level: number; price: number } | { ok: false; reason: 'MAX_LEVEL' | 'NOT_ENOUGH_COIN' };

@@ -4,6 +4,10 @@ import { OpCode } from '../src/protocol';
 import { handleCraft } from '../src/match/craft';
 import { handleEconomy } from '../src/match/economy';
 import { handleItemLock } from '../src/match/lock';
+import { handleShop } from '../src/match/shop';
+import { handleStash } from '../src/match/stash';
+import { LAKE, LAKE_MAP } from '../src/data/lake-map';
+import { pointById } from '../src/rules/mapFile';
 import { handleTradeOp, TradeEnv, TradePlayer, TradeRec } from '../src/match/trade';
 
 function fake() {
@@ -27,6 +31,11 @@ function fake() {
   return { store, key, sent, nk, dispatcher, logger, f, put };
 }
 
+const standAt = (f: TradePlayer, pointId: string) => {
+  const p = pointById(LAKE, pointId);
+  f.move = { x: p.x, y: p.y };
+};
+
 describe('item lock (fake Nakama)', () => {
   it('locks and unlocks a bag item, and only bag items', () => {
     const w = fake();
@@ -49,11 +58,36 @@ describe('item lock (fake Nakama)', () => {
     w.put('i1', { locked: true });
     w.put('i2');
     w.put('i3');
+    standAt(w.f, 'tackle_shop');
     handleEconomy(w.nk, w.logger, w.dispatcher, w.f, 'sell', { items: ['i1'] });
     handleEconomy(w.nk, w.logger, w.dispatcher, w.f, 'salvage', { items: ['i2', 'i1'] });
+    standAt(w.f, 'craftsman');
     handleCraft(w.nk, w.logger, w.dispatcher, w.f, 'merge', { items: ['i1', 'i2', 'i3'] });
     handleCraft(w.nk, w.logger, w.dispatcher, w.f, 'craft', { recipeId: 'x', items: ['i1'] });
     expect(w.sent.map((m) => [m.body.ok, m.body.reason])).toEqual([[false, 'LOCKED'], [false, 'LOCKED'], [false, 'LOCKED'], [false, 'LOCKED']]);
+  });
+
+  it('refuses every NPC job away from its NPC, before anything else', () => {
+    const w = fake();
+    w.put('i1');
+    w.f.move = { ...LAKE_MAP.spawn };
+    handleEconomy(w.nk, w.logger, w.dispatcher, w.f, 'sell', { items: ['i1'] });
+    handleEconomy(w.nk, w.logger, w.dispatcher, w.f, 'salvage', 'bad body');
+    handleShop(w.nk, w.logger, w.dispatcher, w.f, 'buy_bait', { defId: 'bait.shiny', count: 1 });
+    handleShop(w.nk, w.logger, w.dispatcher, w.f, 'repair', {});
+    handleCraft(w.nk, w.logger, w.dispatcher, w.f, 'merge', { items: ['i1', 'i2', 'i3'] });
+    handleCraft(w.nk, w.logger, w.dispatcher, w.f, 'craft', { recipeId: 'x' });
+    for (const action of ['open', 'put', 'take', 'expand'] as const) handleStash(w.nk, w.logger, w.dispatcher, w.f, action, {});
+    expect(w.sent.map((m) => m.body.reason)).toEqual([
+      'NOT_AT_SHOP', 'NOT_AT_SHOP', 'NOT_AT_SHOP', 'NOT_AT_SHOP',
+      'NOT_AT_CRAFTSMAN', 'NOT_AT_CRAFTSMAN',
+      'NOT_AT_BANK', 'NOT_AT_BANK', 'NOT_AT_BANK', 'NOT_AT_BANK',
+    ]);
+    expect(w.sent.every((m) => m.body.ok === false)).toBe(true);
+    // Refusals still carry the balances.
+    expect(w.sent[0].body).toMatchObject({ coin: 0, dust: 100 });
+    expect(w.sent[2].body).toMatchObject({ coin: 0 });
+    expect(w.sent[4].body).toMatchObject({ dust: 100 });
   });
 
   it('keeps a locked item out of a trade window', () => {

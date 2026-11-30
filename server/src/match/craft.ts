@@ -8,6 +8,7 @@ import { CraftItem, CraftResult, craftBands, isStackOutput, parseCraft, parseMer
 import { Fisher } from './fishing';
 import { trackQuest } from './quest';
 import { placeNewItem } from './items';
+import { Placed, awayFrom } from './service';
 import { StoredItem, inBag, readWallet, stacksWrite } from './playerData';
 
 type Action = 'merge' | 'craft';
@@ -34,13 +35,16 @@ export function handleCraft(
   nk: nkruntime.Nakama,
   logger: nkruntime.Logger,
   dispatcher: nkruntime.MatchDispatcher,
-  f: Fisher,
+  f: Fisher & Placed,
   action: Action,
   body: unknown,
 ): void {
   const userId = f.presence.userId;
   const dust = readWallet(nk, userId).dust;
   const fail = (reason: string) => reply(dispatcher, f, { action, ok: false, reason, dust });
+
+  const away = awayFrom('craftsman', f.move);
+  if (away) return fail(away);
 
   let plan: CraftResult;
   if (action === 'merge') {

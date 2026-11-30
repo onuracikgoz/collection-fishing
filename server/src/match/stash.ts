@@ -5,8 +5,9 @@ import { BAG, STASH } from '../config';
 import { OpCode, StashResultMsg, StashView } from '../protocol';
 import { BagSummary, slotsUsed } from '../rules/bag';
 import { parseEconomyRequest } from '../rules/economy';
-import { atBank, planExpand, planMove, stashBagConfig } from '../rules/stash';
+import { planExpand, planMove, stashBagConfig } from '../rules/stash';
 import { Fisher } from './fishing';
+import { Placed, awayFrom } from './service';
 import { StashState, StoredItem, inBag, itemWrite, listItems, publicItem, readStashState, readWallet, stacksWrite, stashWrite } from './playerData';
 
 export type StashAction = 'open' | 'put' | 'take' | 'expand';
@@ -17,8 +18,7 @@ export interface StashCache {
   summary: BagSummary;
 }
 
-export interface Stasher extends Fisher {
-  move: { x: number; y: number };
+export interface Stasher extends Fisher, Placed {
   stash?: StashCache;
 }
 
@@ -56,7 +56,8 @@ export function handleStash(
 ): void {
   const userId = f.presence.userId;
   const fail = (reason: string) => reply(dispatcher, f, { action, ok: false, reason });
-  if (!atBank(f.move, STASH)) return fail('NOT_AT_BANK');
+  const away = awayFrom('bank', f.move);
+  if (away) return fail(away);
   if (!f.stash) f.stash = load(nk, userId);
   const cache = f.stash;
 
