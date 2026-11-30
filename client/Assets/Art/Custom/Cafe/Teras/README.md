@@ -1,6 +1,6 @@
 # Kafe terası parçaları
 
-Kaynak: `tools/pixel-art/ai-src/kafe_teras.png` (Gemini). Kesme ve temizleme: `UP=2 clean_ai.py <kesit> <çıktı> 9999 4.26`.
+Kaynak: `tools/pixel-art/ai-src/kafe_teras.png` (Gemini). Bu klasör ve `../kafe_gemini.png` tek komutla üretilir: `python3 tools/pixel-art/teras_kes.py`, sonra `python3 tools/pixel-art/fence.py`. Görseller kendi renklerini korur (`PALETTE=cozy` ortak palete çeker).
 
 - `teras_mobilya.png` (Gemini, `ai-src/teras_mobilya.png`, ızgara 8, UP=2) `split_parts.py` ile ayrıldı. KULLANILAN mobilya bunlar:
   - `sandalye_on.png` oturağı kameraya bakan (masanın arkasında durur, oturan aşağı bakar)

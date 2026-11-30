@@ -80,7 +80,7 @@ Binalar ve büyük eşyalar Gemini'de üretilir, `tools/pixel-art/clean_ai.py` i
   TRUE pixel art: draw it on a 128x128 pixel grid, every pixel is a hard square of one flat color, then upscale 8x with nearest neighbor. No anti-aliasing, no gradients, no blur, no noise, no soft shadows. Limited palette of about 32 colors. 1-pixel dark purple-brown outline around shapes. Light comes from the top-left.
   Pure white background, building only, no ground tile, no grass patch, no text.
   ```
-- **Temizleme:** `UP=2 python3 clean_ai.py ai-src/<ad>.png ../../client/Assets/Art/Custom/Buildings/<ad>.png 9999 <ızgara>`. Gemini'de ızgara ~4.26 px'tir (her görselde ölçülür). Renkler ortak cozy palete (`cozy_palette.json`) eşlenir, bu varsayılan ve Onur'un tercihi. `PALETTE=own` görselin kendi renklerini korur.
+- **Temizleme:** `UP=2 python3 clean_ai.py ai-src/<ad>.png ../../client/Assets/Art/Custom/Buildings/<ad>.png 9999 <ızgara>`. Gemini'de ızgara ~4.26 px'tir (her görselde ölçülür). **Gemini görselleri kendi renklerini korur (karar 01.12.2026, Onur):** ortak cozy palete çekilmez; sadece sıkıştırma gürültüsü toplanır ve renk sayısı sınırlanır (en fazla `NCOL`, varsayılan 40). Bütün Gemini betiklerinde varsayılan budur; `PALETTE=cozy` eski ortak palete (`cozy_palette.json`) eşler. Kafe seti tek komutla: `python3 teras_kes.py` (cephe, teras prop'ları, mobilya), ardından çit için `python3 fence.py`.
 - **Ölçek:** kapı karakterin yaklaşık 1,5 katı.
 - Kodla çizilen binalar, doğa ve meydan eşyaları ile Perchance çıktıları 16.11.2026'da kaldırıldı (Onur); oyunda sadece Gemini'den gelenler kalır (balıkçı, kafe, teras mobilyası). Zemin ve geçişler kodla üretilmeye devam eder (`ground.py`, cozy palet).
 
