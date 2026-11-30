@@ -1,7 +1,7 @@
 """Gemini harita görsellerini (ai-src/harita/*.jpg) oyuna oturtur.
 
 Her görsel için: ızgara ölçülür (grid_measure), hedef boya göre küçültme seçilir,
-clean_ai ile cozy palete çekilir. Çoklu görseller (sheet) parçalarına ayrılır
+clean_ai ile temizlenir; görsel kendi renklerini korur (PALETTE=cozy ile ortak palete çekilir). Çoklu görseller (sheet) parçalarına ayrılır
 (satır satır, soldan sağa) ve her parça kendi gölgesiyle ayrı PNG olur.
 
 Boy kuralı: hedef oyun pikseli `h`. Önce UP=2 (bir sanat pikseli = 2 oyun pikseli,

@@ -1,9 +1,9 @@
 """AI çıktısını oyuna oturt (v2).
 
 1. Beyaz arka planı köşelerden taşma ile siler, istenirse belli bir satırın altını keser.
-2. Her pikseli ortak cozy palete (cozy_palette.json) Lab uzayında en yakın renge eşler:
-   bütün AI binaları aynı renk ailesinde kalır, kırmızı pembeye, yeşil griye kaymaz.
-3. Küçültürken ortalama almaz: her hedef pikselin kapladığı bloktaki EN SIK palet rengini alır.
+2. Görselin KENDİ renklerini korur (karar 01.12.2026, Onur): sıkıştırma gürültüsü k-means ile en fazla
+   NCOL renge toplanır, her piksel Lab uzayında en yakın renge eşlenir; renk tonu değişmez.
+3. Küçültürken ortalama almaz: her hedef pikselin kapladığı bloktaki EN SIK rengi alır.
    Yeni ara renk çıkmaz, kenarlar keskin kalır.
 4. Kendi konturunu korur (ek kontur çizmez), sadece yer gölgesi ekler.
 
@@ -11,7 +11,9 @@ Kullanım: python3 clean_ai.py girdi.png cikti.png <zemin_kesme_y> <küçültme>
   örn: python3 clean_ai.py ai-src/balikci_2.png ../../client/Assets/Art/Custom/Buildings/balikci_ai_2.png 9999 2.0
   küçültme: 768 px'lik görseli kaç kat küçülteceğin (2.0 -> ~384 px).
   HOLE=n: n pikselden büyük kapalı beyaz bölgeleri de sil (0 kapatır, varsayılan 4).
-  PALETTE=own: ortak palet yerine görselin kendi renkleri (NCOL kadar, gürültü toplanır).
+  NCOL=n: görselin kendi renklerinden en fazla kaç tane kalacağı (varsayılan 40).
+  PALETTE=cozy: kendi renkleri yerine ortak cozy palete (cozy_palette.json) eşle. Son argümanda bir
+  palet.json verilirse de o palet kullanılır. Varsayılan PALETTE=own.
   Görselin gerçek bir ızgarası varsa (Gemini ~4.26 px) küçültme = ızgara, UP=2 ile 2 kat keskin büyüt.
 """
 import json, os, sys
@@ -20,7 +22,7 @@ from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from cozy_palette import srgb_to_lab
+from cozy_palette import kmeans, srgb_to_lab
 
 
 def load_palette(path):
@@ -56,8 +58,15 @@ def add_shadow(small):
     sh.alpha_composite(small, (0, 0)); return sh.crop(sh.getbbox())
 
 
-def main(src, out, cut_y, scale, pal_path):
-    pal = load_palette(pal_path); pal_lab = srgb_to_lab(pal)
+def own_palette(rgb, lab, ncol):
+    """Görselin kendi renkleri: pikselleri Lab uzayında k-means ile toplar, her kümenin ortalama rengini döner."""
+    c, lbl = kmeans(lab[::5].copy(), ncol)
+    sub = rgb[::5]
+    return np.array([sub[lbl == j].mean(0) for j in range(len(c)) if (lbl == j).any()]).round()
+
+
+def main(src, out, cut_y, scale, pal_path=None):
+    """pal_path verilmezse görselin kendi renkleri kalır, verilirse o palete eşlenir."""
     im = Image.open(src).convert('RGBA'); W, H = im.size
     bg = im.convert('RGB').copy()
     for c in [(0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1)]:
@@ -83,14 +92,12 @@ def main(src, out, cut_y, scale, pal_path):
     rgb, alpha = rgb[y0:y1, x0:x1], alpha[y0:y1, x0:x1]
 
     lab = srgb_to_lab(rgb.reshape(-1, 3))
-    if os.environ.get('PALETTE') == 'own':
-        # görselin KENDİ renkleri: sadece sıkıştırma gürültüsünü topla (k-means), renk tonu değişmez
-        from cozy_palette import kmeans
-        a_lab = lab[alpha.reshape(-1)]
-        c, lbl = kmeans(a_lab[::5].copy(), int(os.environ.get('NCOL', '40')))
-        sub = rgb.reshape(-1, 3)[alpha.reshape(-1)][::5]
-        pal = np.array([sub[lbl == j].mean(0) if (lbl == j).any() else (0, 0, 0) for j in range(len(c))]).round()
-        pal_lab = srgb_to_lab(pal)
+    if pal_path:
+        pal = load_palette(pal_path)
+    else:
+        keep = alpha.reshape(-1)
+        pal = own_palette(rgb.reshape(-1, 3)[keep], lab[keep], int(os.environ.get('NCOL', '40')))
+    pal_lab = srgb_to_lab(pal)
     # palete eşle (Lab, en yakın)
     idx = np.empty(len(lab), int)
     for s in range(0, len(lab), 65536):
@@ -116,4 +123,8 @@ def main(src, out, cut_y, scale, pal_path):
 
 if __name__ == '__main__':
     a = sys.argv[1:]
-    main(a[0], a[1], int(a[2]), float(a[3]), a[4] if len(a) > 4 and a[4].endswith('.json') else os.path.join(HERE, 'cozy_palette.json'))
+    mode = os.environ.get('PALETTE', 'own')
+    if mode not in ('own', 'cozy'): sys.exit(f'PALETTE={mode}: own ya da cozy olmalı')
+    pal_path = a[4] if len(a) > 4 and a[4].endswith('.json') else None
+    if pal_path is None and mode == 'cozy': pal_path = os.path.join(HERE, 'cozy_palette.json')
+    main(a[0], a[1], int(a[2]), float(a[3]), pal_path)
