@@ -36,8 +36,11 @@ export const WORLD = {
   speedTolerance: 1.2, // accepted speed = walkSpeed × tolerance
   burstSeconds: 0.5, // most walking that can pile up between MOVEs (Öneri)
   maxMovesPerTick: 4, // extra MOVEs from one player in a tick are dropped
-  viewRadius: 20, // tiles, PLAYER_ENTER inside this (Öneri)
-  viewLeaveRadius: 22, // tiles, PLAYER_LEAVE outside this (Öneri)
+  // Distance is Euclidean, so the radius must reach the screen corners, not only the sides: at 1080p
+  // (zoom 1) the view is 30 × 16.9 tiles to each side, the corner sqrt(30² + 16.9²) ≈ 34.4. The client
+  // never shows more than 32 tiles to a side (CameraZoom.MaxHalfWidth); 36 leaves room for that (Öneri).
+  viewRadius: 36, // tiles, PLAYER_ENTER inside this
+  viewLeaveRadius: 39, // tiles, PLAYER_LEAVE outside this (Öneri)
   chatRadius: 12, // tiles, BUBBLE goes to players inside this (Öneri)
 };
 

@@ -38,7 +38,7 @@ describe('get_catalog', () => {
     expect(catalog.baits).toEqual([{ defId: 'bait.shiny', price: 5 }, { defId: 'bait.crystal', price: 20 }]);
     expect(JSON.stringify(catalog)).not.toContain('deep');
     expect(catalog.rodLevels[0]).toEqual({ level: 1, max: 200, fullRepair: 100 });
-    expect(catalog.stash).toMatchObject({ x: 210, y: 47.5, range: 2.5,baseSlots: 100 });
+    expect(catalog.stash).toMatchObject({ x: 210, y: 63.5, range: 2.5,baseSlots: 100 });
     expect(catalog.stash.tiers[0]).toEqual({ slots: 120, price: 2000 });
   });
 });

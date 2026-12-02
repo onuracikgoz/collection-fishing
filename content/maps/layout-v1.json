@@ -1,22 +1,22 @@
 {
   "id": "lake",
   "width": 224,
-  "height": 120,
+  "height": 122,
   "outdoor": {"w": 160, "h": 120},
   "interiors": [
     {"id": "cafe", "x": 200, "y": 0, "w": 22, "h": 16, "back_wall": 3, "entrance": [10, 2], "floor": "dirt", "blocked": [[3, 4, 7, 1]]},
-    {"id": "bank", "x": 200, "y": 40, "w": 20, "h": 14, "back_wall": 3, "entrance": [9, 2], "floor": "stone", "blocked": [[1, 6, 18, 1]]},
-    {"id": "tackle_shop", "x": 200, "y": 78, "w": 16, "h": 12, "back_wall": 3, "entrance": [7, 2], "floor": "dirt", "blocked": [[1, 5, 14, 1]]}
+    {"id": "bank", "x": 200, "y": 56, "w": 20, "h": 14, "back_wall": 3, "entrance": [9, 2], "floor": "stone", "blocked": [[1, 6, 18, 1]]},
+    {"id": "tackle_shop", "x": 200, "y": 110, "w": 16, "h": 12, "back_wall": 3, "entrance": [7, 2], "floor": "dirt", "blocked": [[1, 5, 14, 1]]}
   ],
   "doors": [
     {"id": "cafe_front", "interiorId": "cafe", "outside": {"x": 76, "y": 73.5, "dir": "down"}, "inside": {"x": 211, "y": 14.5, "dir": "up"}},
-    {"id": "bank_front", "interiorId": "bank", "outside": {"x": 43.5, "y": 89.5, "dir": "down"}, "inside": {"x": 210, "y": 52.5, "dir": "up"}},
-    {"id": "tackle_shop_front", "interiorId": "tackle_shop", "outside": {"x": 92, "y": 52.5, "dir": "down"}, "inside": {"x": 208, "y": 88.5, "dir": "up"}}
+    {"id": "bank_front", "interiorId": "bank", "outside": {"x": 43.5, "y": 89.5, "dir": "down"}, "inside": {"x": 210, "y": 68.5, "dir": "up"}},
+    {"id": "tackle_shop_front", "interiorId": "tackle_shop", "outside": {"x": 92, "y": 52.5, "dir": "down"}, "inside": {"x": 208, "y": 120.5, "dir": "up"}}
   ],
   "spawn": {"x": 80.5, "y": 60.5},
   "points": [
-    {"id": "bank", "kind": "bank", "x": 210, "y": 47.5},
-    {"id": "tackle_shop", "kind": "shop", "x": 208, "y": 84.5},
+    {"id": "bank", "kind": "bank", "x": 210, "y": 63.5},
+    {"id": "tackle_shop", "kind": "shop", "x": 208, "y": 116.5},
     {"id": "market", "kind": "market", "x": 80.5, "y": 44.5},
     {"id": "craftsman", "kind": "craftsman", "x": 92.5, "y": 66.5}
   ],

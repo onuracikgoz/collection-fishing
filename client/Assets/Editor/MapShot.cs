@@ -72,6 +72,8 @@ namespace CollectionGame.EditorTools
 
             // The venues as the player sees them: the room, its light and the people who work there.
             var npcs = new NpcController(view.transform);
+            foreach (var (w, h) in new[] { (1366, 768), (1920, 1080) })
+                GameView(cam, w, h, Path.Combine(outDir, $"map-view-{w}x{h}.png"));
             cam.backgroundColor = MapView.VoidColor; // as in the game: around a room it is dark
             foreach (var (id, area) in LakeMap.Interiors)
                 Shot(cam, Around(area), CloseUpPixelsPerTile, Path.Combine(outDir, "map-room-" + id + ".png"));
@@ -135,13 +137,31 @@ namespace CollectionGame.EditorTools
             return go;
         }
 
-        static void Shot(Camera cam, RectInt area, int pixelsPerTile, string path)
+        /// <summary>What a screen of this size shows at the default zoom to a player at the spawn (map and NPCs, no HUD).</summary>
+        static void GameView(Camera cam, int width, int height, string path)
         {
-            var rt = new RenderTexture(area.width * pixelsPerTile, area.height * pixelsPerTile, 24, RenderTextureFormat.ARGB32);
+            var tile = CameraZoom.PixelsPerTile * CameraZoom.Default(width, height);
+            var size = new Vector2(width / (float)tile, height / (float)tile);
+            var area = Areas.Rect(Areas.Outdoors);
+            var x = Areas.ViewStart(LakeMap.Spawn.x, size.x, area.x, area.width);
+            var y = Areas.ViewStart(LakeMap.Spawn.y, size.y, area.y, area.height);
+            // Whole screen pixels, as the game camera snaps to them.
+            var centre = new Vector2(Mathf.Round(x * tile) / tile, Mathf.Round(y * tile) / tile) + size / 2f;
+            Render(cam, width, height, size.y, centre, path);
+        }
+
+        static void Shot(Camera cam, RectInt area, int pixelsPerTile, string path) =>
+            Render(cam, area.width * pixelsPerTile, area.height * pixelsPerTile, area.height,
+                new Vector2(area.x + area.width / 2f, area.y + area.height / 2f), path);
+
+        /// <summary>A picture of <paramref name="tilesHigh"/> tiles of height around a point in server tiles.</summary>
+        static void Render(Camera cam, int width, int height, float tilesHigh, Vector2 centre, string path)
+        {
+            var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
             cam.targetTexture = rt;
-            cam.orthographicSize = area.height / 2f;
-            cam.aspect = area.width / (float)area.height;
-            cam.transform.position = Coords.ToUnity(new Vector2(area.x + area.width / 2f, area.y + area.height / 2f), -10f);
+            cam.orthographicSize = tilesHigh / 2f;
+            cam.aspect = width / (float)height;
+            cam.transform.position = Coords.ToUnity(centre, -10f);
             cam.Render();
             var previous = RenderTexture.active;
             RenderTexture.active = rt;

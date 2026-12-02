@@ -251,6 +251,7 @@ namespace CollectionGame.World
             cam = Camera.main;
             if (cam == null) cam = new GameObject("Main Camera", typeof(Camera)).GetComponent<Camera>();
             cam.orthographic = true;
+            zoomStep = PlayerPrefs.GetInt(ZoomStepKey, 0);
             cam.backgroundColor = new Color(0.13f, 0.2f, 0.13f);
             cam.clearFlags = CameraClearFlags.SolidColor;
             if (FindAnyObjectByType<AudioListener>() == null) cam.gameObject.AddComponent<AudioListener>();
@@ -284,6 +285,7 @@ namespace CollectionGame.World
                 var frozen = fishing.BlocksMovement || trade.Active || doors.Frozen || inputLatched;
                 if (frozen) mover.ClearTarget();
                 else ReadMouse();
+                ReadZoomWheel();
                 var move = mover.Tick(frozen ? Vector2.zero : keys, Time.deltaTime, now);
                 if (move != null) net.Send(OpCode.Move, move);
                 // SIT only after our last MOVE went out: a MOVE sent after it would stand us up again.
@@ -450,11 +452,35 @@ namespace CollectionGame.World
             return best;
         }
 
+        const string ZoomStepKey = "cg.zoomStep";
+        const float ZoomStepEvery = 0.15f; // s; a trackpad swipe is a stream of wheel events (Öneri)
+        int zoomStep;
+        float zoomedAt;
+
+        /// <summary>The mouse wheel over the map brings the camera one level closer or farther; the choice is kept.</summary>
+        void ReadZoomWheel()
+        {
+            var mouse = Mouse.current;
+            if (mouse == null) return;
+            var wheel = mouse.scroll.ReadValue().y;
+            if (wheel == 0f || Time.unscaledTime - zoomedAt < ZoomStepEvery) return;
+            // Over a window or a list the wheel scrolls that, and outside the game view it is not ours.
+            var screen = mouse.position.ReadValue();
+            if (UiRoot.PointerOverUi || Gui.IsOverUi(screen) || !new Rect(0f, 0f, Screen.width, Screen.height).Contains(screen)) return;
+            var now = CameraZoom.For(Screen.width, Screen.height, zoomStep);
+            var next = CameraZoom.For(Screen.width, Screen.height, now - CameraZoom.Default(Screen.width, Screen.height) + (wheel > 0f ? 1 : -1));
+            if (next == now) return;
+            zoomedAt = Time.unscaledTime;
+            zoomStep = next - CameraZoom.Default(Screen.width, Screen.height);
+            PlayerPrefs.SetInt(ZoomStepKey, zoomStep);
+            PlayerPrefs.Save();
+        }
+
         void PlaceCamera()
         {
             // Integer zoom keeps the pixel art sharp: one art pixel = zoom screen pixels.
-            var zoom = Mathf.Max(1, Mathf.RoundToInt(Screen.height / 480f));
-            cam.orthographicSize = Screen.height / (2f * 32f * zoom);
+            var zoom = CameraZoom.For(Screen.width, Screen.height, zoomStep);
+            cam.orthographicSize = Screen.height / (2f * CameraZoom.PixelsPerTile * zoom);
             var halfH = cam.orthographicSize;
             var halfW = halfH * cam.aspect;
             var p = me.transform.position;
@@ -467,7 +493,7 @@ namespace CollectionGame.World
             // on pixel edges: with an odd screen width or height (Free Aspect game view, a dragged window)
             // the centre is in the middle of a pixel, so shift it half a pixel, or the tiles sample their
             // neighbours on the sheet and thin lines flicker between them while walking (31.10.2026).
-            var snap = 1f / (32f * zoom);
+            var snap = 1f / (CameraZoom.PixelsPerTile * zoom);
             var halfX = Screen.width % 2 == 1 ? snap * 0.5f : 0f;
             var halfY = Screen.height % 2 == 1 ? snap * 0.5f : 0f;
             cam.transform.position = new Vector3(Mathf.Round(x / snap) * snap + halfX, Mathf.Round(y / snap) * snap + halfY, -10f);

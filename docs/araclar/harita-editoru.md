@@ -15,7 +15,7 @@ Haritayı Unity'de sürükle-bırak ve fırçayla çizersin. Çizdiğin harita o
 | Çarpışma (client) | `client/Assets/Scripts/World/LakeMapData.cs` (bugün `tools/mapgen/build.py` yazar; Export da yazar) |
 | Tile / işaretçi dosyaları | `client/Assets/Map/` |
 
-Harita **224 × 120 tile**: dış alan 160 × 120, doğusundaki şeritte iç mekanlar. Unity'de koordinatlar: x sağa 0..223, y aşağıya doğru **-1..-120** (sunucudaki "satır 0 kuzey" = Unity'de y -1). Scene penceresinde sarı çerçeve haritanın sınırıdır.
+Harita **224 × 122 tile**: dış alan 160 × 120, doğusundaki şeritte iç mekanlar (şerit dış alandan 2 satır uzun). Unity'de koordinatlar: x sağa 0..223, y aşağıya doğru **-1..-122** (sunucudaki "satır 0 kuzey" = Unity'de y -1). Scene penceresinde sarı çerçeve haritanın sınırıdır.
 
 ## İlk kurulum
 
@@ -78,7 +78,7 @@ cd server && npm test                  # sunucunun harita kontrolü ve suların 
 
 > **Unity'deki Export'u çalıştırma.** Yukarıdaki `CollectionGame > Map > Export` prefab akışı içindir: `server/src/data/lake-map.ts`'i (bugün `lake.json`'u okuyan dosya) ve `LakeMapData.cs`'i prefab'dan yeniden yazar.
 
-**Odalar:** yeni oda eklerken alanlar arasında en az `viewLeaveRadius` + 1 (bugün 23) boş tile bırak ve `id`'yi `config.ts` `INTERIORS`'a ekle; ikisini sunucu açılırken ve `npm test`'te kontrol eder. `client/Assets/Resources/Npcs.json` elle düzenlenir; `test_build.py` her NPC'yle kendi alanından konuşulabildiğine ve bankacı, tüccar ve Zanaatkar'la konuşulan her yerden sunucunun işlerini kabul ettiğine bakar (`bank`, `shop`, `craftsman` noktaları, `SERVICES.maxDistance`; NPC'yi taşırsan `layout-v1.json`'daki noktasını da taşı). İç mekan görseli yok: client odayı çarpışma verisinden kodla boyar (en üstteki tümü dolu sıralar arka duvar, dolu çerçeve yan ve ön duvar, ön duvardaki açıklık paspaslı giriş, içerideki diğer dolu tile'lar tezgah). Yeni bir mekan eklerken `client/Assets/Scripts/World/Venues.cs`'e görünümünü (renkler, ışık, müzik notaları, binanın çizili kapısının ölçüsü) ve dil dosyalarına `area.<id>` adını ekle; eklemezsen sade bir oda olarak çıkar ve `ClientChecks` adı eksik diye uyarır.
+**Odalar:** yeni oda eklerken alanlar arasında en az `viewLeaveRadius` + 1 (bugün 40) boş tile bırak ve `id`'yi `config.ts` `INTERIORS`'a ekle; ikisini sunucu açılırken ve `npm test`'te kontrol eder. `client/Assets/Resources/Npcs.json` elle düzenlenir; `test_build.py` her NPC'yle kendi alanından konuşulabildiğine ve bankacı, tüccar ve Zanaatkar'la konuşulan her yerden sunucunun işlerini kabul ettiğine bakar (`bank`, `shop`, `craftsman` noktaları, `SERVICES.maxDistance`; NPC'yi taşırsan `layout-v1.json`'daki noktasını da taşı). İç mekan görseli yok: client odayı çarpışma verisinden kodla boyar (en üstteki tümü dolu sıralar arka duvar, dolu çerçeve yan ve ön duvar, ön duvardaki açıklık paspaslı giriş, içerideki diğer dolu tile'lar tezgah). Yeni bir mekan eklerken `client/Assets/Scripts/World/Venues.cs`'e görünümünü (renkler, ışık, müzik notaları, binanın çizili kapısının ölçüsü) ve dil dosyalarına `area.<id>` adını ekle; eklemezsen sade bir oda olarak çıkar ve `ClientChecks` adı eksik diye uyarır.
 
 **Zemin nasıl çizilir:** `tools/pixel-art/ground.py` karoları; köşe tabanlı yumuşak geçişler. Her suyun çevresinde dar bir kum şeridi olur (şeridin suya bakan yarısı yürünmez tile'ın içindedir). Toprak-taş ve toprak-kum için geçiş karosu yok: yolun yanında kum çime, taş yolun yanında toprak taşa döner, bu yüzden o birleşimlerde kenar düzdür.
 
