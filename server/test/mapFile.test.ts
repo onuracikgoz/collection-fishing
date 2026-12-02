@@ -116,7 +116,7 @@ describe('content/maps/lake.json', () => {
     expect(LAKE.id).toBe('lake');
     expect(LAKE_MAP.width).toBe(224);
     expect(LAKE.outdoor).toEqual({ w: 160, h: 120 });
-    expect(LAKE_MAP.height).toBe(120);
+    expect(LAKE_MAP.height).toBe(122); // the venue strip goes 2 rows past the outdoor area
     expect(isWalkable(c, 80.5, 58)).toBe(false); // fountain
     expect(isWalkable(c, 66.5, 45)).toBe(false); // windmill
     expect(isWalkable(c, 66.5, 46.5)).toBe(true); // in front of the windmill

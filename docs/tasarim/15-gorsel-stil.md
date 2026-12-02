@@ -6,7 +6,7 @@ Karar (18.10.2026): oyun **pixel-art**. Sebep: tek geliştirici, tasarımcı yok
 
 - Tile: **32×32 px**. Karakter kare boyutu: **64×64** (LPC).
 - Eşya ikonu: 128×128 üretilir, oyunda 32 / 48 / 96 px gösterilir (en yakın komşu ölçekleme).
-- Kamera: Stardew gibi hafif üstten, tam sayı zoom (bir çizim pikseli = tam sayıda ekran pikseli). Varsayılan zoom `ekran yüksekliği / 768`'in en yakın tam sayısıdır, hedef yaklaşık 24 tile yükseklik (01.12.2026, Onur: daha geniş alan görünsün; Öneri). Tam sayı yüzünden ekrana göre değişir: 768p'de 24, 1080p'de yaklaşık 34, 1440p'de 22.5 tile. Fare tekerleği en uzak seviyeden başlayan 3 seviye arasında gezer, seçim saklanır; hiçbir seviye her yana 32 tile'dan fazlasını göstermez (sunucu görüş yarıçapı). Kod: `client/Assets/Scripts/World/CameraZoom.cs`.
+- Kamera: Stardew gibi hafif üstten, tam sayı zoom (bir çizim pikseli = tam sayıda ekran pikseli). Varsayılan zoom `ekran yüksekliği / 768`'in en yakın tam sayısıdır, hedef yaklaşık 24 tile yükseklik (01.12.2026, Onur: daha geniş alan görünsün; Öneri). Tam sayı yüzünden ekrana göre değişir: 768p'de 24, 1080p'de yaklaşık 34, 1440p'de 22.5 tile. Fare tekerleği en uzak seviyeden başlayan 3 seviye arasında gezer, seçim saklanır; hiçbir seviye her yana 32 tile'dan fazlasını göstermez; ekran köşeleri de sunucu görüş yarıçapının (36 tile, Öklid) içinde kalır. Kod: `client/Assets/Scripts/World/CameraZoom.cs`.
 - `client/Assets/Art/` altındaki her görsel otomatik olarak 32 PPU, point filtre, sıkıştırmasız içe aktarılır (`client/Assets/Editor/PixelArtImporter.cs`).
 
 ## Kaynaklar
